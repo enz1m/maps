@@ -1,0 +1,111 @@
+#![forbid(unsafe_code)]
+mod app;
+mod data;
+mod deadline;
+mod geo;
+mod handoff;
+mod map;
+mod net;
+#[cfg(test)]
+mod tests;
+mod view;
+const APP_ID: &str = "org.enzimos.Maps";
+fn main() -> iced::Result {
+    use enzui_widgets::{
+        app_shell::{DesktopApplicationIdentity, ShellLayout},
+        single_instance::{InstanceStart, SingleInstance},
+    };
+
+    let mut theme = None;
+    let mut disabled = false;
+    let mut reduced = false;
+    let launch = enzui_core::activation::launch_request_from_env();
+    let incoming = handoff::point(&launch.intent);
+    if matches!(
+        &launch.intent,
+        enzui_core::activation::ApplicationIntent::Open(_)
+    ) && incoming.is_none()
+    {
+        eprintln!(
+            "Expected one plain geo:latitude,longitude link. No files, parameters or search terms."
+        );
+        std::process::exit(2)
+    }
+    for arg in launch.options {
+        match arg.to_str().unwrap_or("") {
+            "--no-tiles" => disabled = true,
+            "--light" => theme = Some(false),
+            "--dark" => theme = Some(true),
+            "--reduce-motion" => reduced = true,
+            "--version" => {
+                println!("enz-maps {}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
+            "--check" => {
+                if !net::available() || jiff::tz::TimeZone::get("Europe/London").is_err() {
+                    eprintln!("Check curl HTTPS support and timezone data.");
+                    std::process::exit(1)
+                }
+                println!(
+                    "Maps {} · HTTPS and timezone support ready · no requests made",
+                    env!("CARGO_PKG_VERSION")
+                );
+                return Ok(());
+            }
+            "-h" | "--help" => {
+                println!(
+                    "Usage: enz-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]"
+                );
+                return Ok(());
+            }
+            _ => {
+                eprintln!("Unknown option. Use enz-maps --help.");
+                std::process::exit(2)
+            }
+        }
+    }
+    // A forwarded Open carries URIs, not flags. Never drop a no-tiles restriction.
+    if disabled && incoming.is_some() {
+        eprintln!("Start Maps with --no-tiles first, then open the link in that session.");
+        std::process::exit(2)
+    }
+    let owner = match SingleInstance::start_with_intent(APP_ID, &launch.intent) {
+        InstanceStart::Forwarded => return Ok(()),
+        InstanceStart::Owner(o, _) => std::sync::Mutex::new(Some(o)),
+    };
+    let has = |name: &str| std::env::var_os(name).is_some_and(|s| !s.is_empty());
+    if !(has("WAYLAND_DISPLAY") || has("WAYLAND_SOCKET") || cfg!(feature = "x11") && has("DISPLAY"))
+    {
+        eprintln!(
+            "Maps needs a graphical session. Use enz-maps --check for a headless self-check."
+        );
+        std::process::exit(1)
+    }
+    let id = DesktopApplicationIdentity::new(APP_ID).expect("valid Maps identity");
+    let window = id.apply_to_window_settings(iced::window::Settings {
+        size: app::SIZE,
+        min_size: Some(app::MIN),
+        exit_on_close_request: false,
+        ..id.window_settings(ShellLayout::FloatingTitlebar)
+    });
+    enzui_widgets::app_setup::run(
+        iced::application(
+            move || {
+                let instance = owner
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take()
+                    .unwrap_or_else(SingleInstance::standalone);
+                let (mut app, boot) = app::Maps::new(instance, theme, reduced, disabled);
+                let review = app.review(incoming);
+                (app, iced::Task::batch([boot, review]))
+            },
+            app::Maps::update,
+            view::root,
+        )
+        .title("Maps")
+        .theme(app::Maps::theme)
+        .subscription(app::Maps::subscription)
+        .window(window),
+    )
+}

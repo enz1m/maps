@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+ <title>Maps · Headland</title>
+ <defs>
+  <filter id="shade" x="-22%" y="-22%" width="144%" height="148%" color-interpolation-filters="sRGB">
+   <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+   <feOffset dy="2"/>
+   <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+   <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <g filter="url(#shade)">
+  <!-- Broad, two-leaf coastal chart with an inset northward bearing. -->
+  <path fill="#1C596E" d="M10 32Q10 25 18 24L53 15L110 27Q118 28 118 36V100Q118 110 109 109L55 99L19 109Q10 112 10 101Z"/>
+  <path fill="#18B699" d="M10 31Q10 25 18 23L53 14L57 93L18 104Q10 106 10 98Z"/>
+  <path fill="#2181BA" d="M53 14L110 25Q118 26 118 34V96Q118 106 110 104L53 94Z"/>
+  <path fill="#65D1B9" d="M10 68L30 53L40 59L53 52V94L18 104Q10 106 10 98Z"/>
+  <path fill="#B6E688" d="M53 14L80 19L72 41L53 52Z"/>
+  <path fill="#FFF7DC" d="M10 67L29 51L39 56L53 49L69 39L77 19L84 20L78 44L53 59L39 65L30 61L10 79Z"/>
+  <path fill="#0C4C71" d="M97 38Q100 32 104 38L97 93Q96 98 91 94L77 82L57 82Q51 81 55 75Z"/>
+  <path fill="#FFCA4B" d="M97 31Q101 26 103 32L97 85Q96 91 92 87L77 75L57 75Q51 74 55 69Z"/>
+  <path fill="#F58B20" d="M100 32L97 85Q96 91 92 87L77 75Z"/>
+ </g>
+</svg>

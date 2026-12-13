@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Maps
+GenericName=Map and Transit Explorer
+Comment=Explore places, shops and public transport on a map
+Exec=enz-maps
+Icon=org.enzimos.Maps
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.enzimos.Maps
+Categories=Utility;
+Keywords=maps;places;shops;transit;cycle;routes;

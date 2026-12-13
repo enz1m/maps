@@ -1,0 +1,1 @@
+Run `cargo test --locked` from the repository root. Tests alongside the source exercise private state transitions and native widget behavior. Tests use local map and transit data without sending provider requests.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.enzimos.Maps</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Maps</name>
+  <summary>Explore places and London transport</summary>
+  <description><p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p><p>Opening a map sends visible tile coordinates to OpenStreetMap. Search sends public place names and nearby requests send a rounded map center to Photon. London transport queries send the chosen stops or rounded journey points to TfL. Providers also see your IP address.</p></description>
+  <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
+  <launchable type="desktop-id">org.enzimos.Maps.desktop</launchable>
+  <url type="homepage">https://github.com/enz1m/maps</url>
+  <url type="bugtracker">https://github.com/enz1m/maps/issues</url>
+  <screenshots>
+    <screenshot type="default"><caption>Place search in light mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/light.png</image></screenshot>
+    <screenshot><caption>Place search in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/dark.png</image></screenshot>
+    <screenshot><caption>Place search with a green accent</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/green.png</image></screenshot>
+    <screenshot><caption>Place search with a purple accent</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/purple.png</image></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.5.0" date="2026-12-13"><description><p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p></description></release>
+  </releases>
+</component>

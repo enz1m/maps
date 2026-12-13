@@ -1,0 +1,54 @@
+{
+  "app-id": "org.enzimos.Maps",
+  "branch": "stable",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "25.08",
+  "sdk": "org.freedesktop.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "enz-maps",
+  "finish-args": [
+    "--socket=wayland",
+    "--device=dri",
+    "--share=network"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin"
+  },
+  "modules": [
+    {
+      "name": "maps",
+      "buildsystem": "simple",
+      "build-commands": [
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
+        "install -Dm755 target/release/enz-maps /app/bin/enz-maps",
+        "install -Dm644 packaging/flatpak/org.enzimos.Maps.desktop /app/share/applications/org.enzimos.Maps.desktop",
+        "install -Dm644 packaging/flatpak/org.enzimos.Maps.metainfo.xml /app/share/metainfo/org.enzimos.Maps.metainfo.xml",
+        "install -Dm644 assets/maps.svg /app/share/icons/hicolor/scalable/apps/org.enzimos.Maps.svg",
+        "install -Dm644 assets/maps.png /app/share/icons/hicolor/512x512/apps/org.enzimos.Maps.png",
+        "install -Dm644 LICENSE /app/share/licenses/org.enzimos.Maps/LICENSE"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/enz1m/maps.git",
+          "commit": "@ENZIM_SOURCE_COMMIT@",
+          "disable-submodules": true
+        },
+        {
+          "type": "archive",
+          "url": "https://github.com/enz1m/maps/releases/download/v0.5.0/maps-cargo-vendor-0.5.0.tar.xz",
+          "sha256": "dc5bb36c6e6fad3b8714612c39e5af51adea9334a293b182b3e621149e984f31",
+          "strip-components": 1
+        },
+        {
+          "type": "file",
+          "url": "https://raw.githubusercontent.com/enz1m/enzim-winit/405e1caca89357f6da20eafe7ed8abc686567092/wayland-protocols/xdg-session-management-v1.xml",
+          "sha256": "3674591ca8e68f76297c535e8edd6783d84b59086c38ebe08ff5ff1f2dec5bae",
+          "dest": "vendor/winit-0.30.13/wayland-protocols"
+        }
+      ]
+    }
+  ]
+}
