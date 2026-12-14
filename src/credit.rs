@@ -124,7 +124,7 @@ pub(crate) fn osm_visible(a: &Maps) -> bool {
     // Consent alone is not a source. Check what is actually under this viewport,
     // including paused, cached, or provisional coverage during a zoom.
     a.view.layout().into_iter().any(|(k, _)| {
-        a.tiles.images.contains_key(&k)
+        a.tiles.image(k).is_some()
             || (1..=net::PARENT_DEPTH)
                 .filter_map(|d| net::ancestor(k, d))
                 .any(|p| a.tiles.preview(p).is_some())

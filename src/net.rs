@@ -665,12 +665,23 @@ impl Tiles {
         self.grid = None;
     }
     fn wake_at(&self) -> Option<Instant> {
-        if !self.queue.is_empty() && self.check.is_none() {
+        let work = if !self.queue.is_empty() && self.check.is_none() {
             Some(self.settle - Duration::from_millis(250))
         } else if !self.misses.is_empty() && self.running.len() < 2 {
             Some(self.settle.max(self.network))
         } else {
             None
+        };
+        let expiry = self
+            .valid
+            .values()
+            .chain(self.fallback.values().map(|entry| &entry.until))
+            .filter_map(|until| until.duration_since(SystemTime::now()).ok())
+            .min()
+            .map(|left| Instant::now() + left);
+        match (work, expiry) {
+            (Some(work), Some(expiry)) => Some(work.min(expiry)),
+            (work, expiry) => work.or(expiry),
         }
     }
     pub fn subscriptions(&self, streams: &mut Vec<iced::Subscription<crate::app::Msg>>) {
@@ -685,6 +696,9 @@ impl Tiles {
         }
     }
     fn accept(&mut self, k: Tile, h: Entry) {
+        if h.until <= SystemTime::now() {
+            return;
+        }
         self.images.insert(k, h.image);
         self.valid.insert(k, h.until);
         if self.images.len() >= self.requested {
@@ -754,19 +768,27 @@ impl Tiles {
         }
         self.fallback = kept;
     }
-    pub fn has_raster(&self) -> bool {
-        !self.images.is_empty() || !self.fallback.is_empty()
+    pub fn image(&self, k: Tile) -> Option<&Handle> {
+        self.images.get(&k).filter(|_| {
+            self.valid
+                .get(&k)
+                .is_some_and(|until| *until > SystemTime::now())
+        })
     }
     pub fn preview(&self, k: Tile) -> Option<&Handle> {
         self.fallback
             .get(&k)
-            .map(|e| &e.image)
-            .or_else(|| self.images.get(&k))
+            .filter(|entry| entry.until > SystemTime::now())
+            .map(|entry| &entry.image)
+            .or_else(|| self.image(k))
+    }
+    pub fn has_raster(&self) -> bool {
+        !self.images.is_empty() || !self.fallback.is_empty()
     }
     fn have_parent(&self, k: Tile) -> bool {
         (1..=PARENT_DEPTH)
             .filter_map(|d| ancestor(k, d))
-            .any(|a| self.fallback.contains_key(&a))
+            .any(|a| self.preview(a).is_some())
     }
 
     fn retain_visible(&mut self, keys: &HashSet<Tile>) {
@@ -807,7 +829,9 @@ impl Tiles {
             false
         });
         for (k, image, until) in restore {
-            self.accept(k, Entry { image, until });
+            if until > SystemTime::now() {
+                self.accept(k, Entry { image, until });
+            }
         }
     }
     pub fn set(&mut self, view: View) {
@@ -973,6 +997,29 @@ impl Tiles {
     }
     pub fn tick(&mut self) {
         let t = Instant::now();
+        let now = SystemTime::now();
+        if self.valid.values().any(|until| *until <= now)
+            || self.fallback.values().any(|entry| entry.until <= now)
+            || self.recent.iter().any(|(_, entry)| entry.until <= now)
+            || self.images.keys().any(|k| !self.valid.contains_key(k))
+        {
+            // Expiry changes coverage without pointer or navigation input.
+            let wanted: Vec<_> = self.wanted.iter().copied().collect();
+            let keys: HashSet<_> = wanted.iter().copied().collect();
+            self.preserve(&wanted);
+            self.retain_visible(&keys);
+            self.failed
+                .retain(|k| self.valid.get(k).is_some_and(|until| *until > now));
+            for k in wanted {
+                if self.images.contains_key(&k)
+                    || self.running.iter().any(|(running, _)| *running == k)
+                    || self.failed.contains(&k)
+                {
+                    continue;
+                }
+                self.queue.push_back(k);
+            }
+        }
         let mut i = 0;
         while i < self.running.len() {
             let Some(r) = self.running[i].1.poll() else {
@@ -1401,7 +1448,7 @@ mod tile_checks {
         t.plan(parent, false);
         settle_disk(&mut t);
         assert_eq!(t.hits, parent.needed().len());
-        assert!(!t.busy() && t.wake_at().is_none() && t.budget.is_empty());
+        assert!(!t.busy() && t.budget.is_empty());
         t.plan(v, false);
         assert!(v.needed().iter().all(|k| t.have_parent(*k)));
         settle_disk(&mut t);
@@ -1458,5 +1505,49 @@ mod tile_checks {
         assert!(t.fallback.is_empty());
 
         assert!(t.preview(k).is_none());
+    }
+
+    #[test]
+    fn expiry_deadline_withdraws_exact_and_fallback_without_a_new_plan() {
+        let tmp = tempfile::tempdir().unwrap();
+        let v = local_view(Size::new(554., 592.));
+        let k = v.needed()[0];
+        let expiry = SystemTime::now() + Duration::from_millis(35);
+        let mut tiles = Tiles::new(Some(tmp.path().join("cache")));
+        let entry = Entry {
+            image: Handle::from_rgba(256, 256, vec![128; 256 * 256 * 4]),
+            until: expiry,
+        };
+        tiles.wanted.insert(k);
+        tiles.requested = 1;
+        tiles.accept(k, entry.clone());
+        tiles.fallback.insert(k, entry);
+        tiles.dir = None;
+        assert!(tiles.image(k).is_some());
+        assert!(tiles.preview(k).is_some());
+        let deadline = tiles.wake_at().expect("tile expiry must schedule a redraw");
+        assert!(deadline <= Instant::now() + Duration::from_millis(100));
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(tiles.image(k).is_none());
+        assert!(tiles.preview(k).is_none());
+        tiles.tick();
+        assert!(tiles.image(k).is_none());
+        assert!(tiles.preview(k).is_none());
+        assert!(tiles.queue.contains(&k));
+
+        let mut paused = Tiles::new(Some(tmp.path().join("paused")));
+        paused.wanted.insert(k);
+        paused.requested = 1;
+        paused.accept(
+            k,
+            Entry {
+                image: Handle::from_rgba(256, 256, vec![128; 256 * 256 * 4]),
+                until: SystemTime::UNIX_EPOCH,
+            },
+        );
+        paused.plan(v, false);
+        assert!(paused.image(k).is_none());
+        assert!(paused.running.is_empty() && paused.misses.is_empty());
+        assert_eq!(paused.downloads, 0);
     }
 }

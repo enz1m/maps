@@ -237,7 +237,7 @@ impl canvas::Program<Msg> for Base<'_> {
         let mut base = Frame::new(renderer, bounds.size());
         let dark = palette(theme).is_dark();
         let layout = v.layout();
-        if v.z <= 7 && layout.iter().any(|(k, _)| !a.tiles.images.contains_key(k)) {
+        if v.z <= 7 && layout.iter().any(|(k, _)| a.tiles.image(*k).is_none()) {
             crate::overview::draw(
                 &mut base,
                 v,
@@ -254,7 +254,7 @@ impl canvas::Program<Msg> for Base<'_> {
         }
         for (t, p) in layout {
             let cell = Rectangle::new(p, Size::new(256., 256.));
-            if let Some(h) = a.tiles.images.get(&t) {
+            if let Some(h) = a.tiles.image(t) {
                 base.draw_image(cell, h);
                 continue;
             }
