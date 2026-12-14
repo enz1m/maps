@@ -13,7 +13,7 @@ resolver = "3"
 
 [dependencies]
 async-io = "2"
-rustix = {version = "1", features = ["time"]}
+rustix = {version = "1", features = ["time", "process", "fs"]}
 tokio = {version = "1", features = ["net","time","rt"]}
 iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "2c35c2f0acee4ba6196640b16e3cce02d51b614a", features = ["canvas", "image-without-codecs", "wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
 enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "ef391aeff1281bd151aa698daf9c65a54260764b" }

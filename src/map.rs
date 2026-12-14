@@ -236,28 +236,58 @@ impl canvas::Program<Msg> for Base<'_> {
         };
         let mut base = Frame::new(renderer, bounds.size());
         let dark = palette(theme).is_dark();
-        let shade = if dark {
-            Color::from_rgb8(36, 43, 49)
+        let layout = v.layout();
+        if v.z <= 7 && layout.iter().any(|(k, _)| a.tiles.image(*k).is_none()) {
+            crate::overview::draw(
+                &mut base,
+                v,
+                dark,
+                a.tiles.images.is_empty() && (!a.opened || !a.online || a.disabled),
+            );
         } else {
-            Color::from_rgb8(235, 239, 241)
-        };
-        base.fill_rectangle(Point::ORIGIN, bounds.size(), shade);
-        for (t, p) in v.layout() {
-            if let Some(h) = a.tiles.images.get(&t) {
-                base.draw_image(Rectangle::new(p, Size::new(256., 256.)), h)
+            let shade = if dark {
+                Color::from_rgb8(36, 43, 49)
             } else {
-                base.fill_rectangle(
-                    p,
-                    Size::new(255., 255.),
-                    if dark {
-                        Color::from_rgb8(41, 49, 55)
-                    } else {
-                        Color::from_rgb8(226, 232, 235)
-                    },
-                )
+                Color::from_rgb8(228, 235, 234)
+            };
+            base.fill_rectangle(Point::ORIGIN, bounds.size(), shade);
+        }
+        for (t, p) in layout {
+            let cell = Rectangle::new(p, Size::new(256., 256.));
+            if let Some(h) = a.tiles.image(t) {
+                base.draw_image(cell, h);
+                continue;
+            }
+            for d in 1..=crate::net::PARENT_DEPTH {
+                let Some(k) = crate::net::ancestor(t, d) else {
+                    break;
+                };
+                if let Some(h) = a.tiles.preview(k) {
+                    base.with_clip(cell, |f| f.draw_image(parent_rect(t, p, d), h));
+                    break;
+                }
+            }
+            if t.z < crate::geo::MAX_Z {
+                for k in crate::net::children(t) {
+                    if let Some(h) = a.tiles.preview(k) {
+                        let corner = Point::new(
+                            p.x + 128. * (k.x % 2) as f32,
+                            p.y + 128. * (k.y % 2) as f32,
+                        );
+                        base.draw_image(Rectangle::new(corner, Size::new(128., 128.)), h);
+                    }
+                }
             }
         }
-
         vec![base.into_geometry()]
     }
+}
+
+// Scale the original handle once in map coordinates, clipping to the child cell.
+// At every depth siblings share the same origin and integer edge, without copies.
+pub(crate) fn parent_rect(t: crate::geo::Tile, p: Point, d: u8) -> Rectangle {
+    let n = 1u32 << d;
+    let origin = Point::new(p.x - (t.x % n) as f32 * 256., p.y - (t.y % n) as f32 * 256.);
+    let side = 256. * n as f32;
+    Rectangle::new(origin, Size::new(side, side))
 }

@@ -37,7 +37,7 @@ fn resized_journey_respects_controls_until_manual_navigation() {
     let mut clear = true;
     for dark in [false, true] {
         let mut a = init(dark, None);
-        send(&mut a, Msg::Open);
+        london_map(&mut a);
         send(&mut a, Msg::Resize(Size::new(830., 720.)));
         draw_route(&mut a, 120);
         send(&mut a, Msg::Choose(0));
@@ -49,6 +49,7 @@ fn resized_journey_respects_controls_until_manual_navigation() {
             && dest.x + 15. <= a.view.size.width - 52.
             && src.x >= 12.
             && src.y + 12. < a.view.size.height - 110.;
+        seed_one(&mut a);
         visible(&a, &["osm", "tfl", "plus", "find", "results"]);
         for manual in [Msg::Pan(-63., 17.), Msg::Zoom(1, None), Msg::Recenter] {
             send(&mut a, Msg::Choose(0));
@@ -69,7 +70,7 @@ fn resized_journey_respects_controls_until_manual_navigation() {
 #[test]
 fn route_pin_reopens_the_visible_alternative_without_reframing() {
     let mut a = init(false, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
     draw_route(&mut a, 30);
     let choices = &mut a.list.as_mut().unwrap().items;
     let mut other = choices[0].clone();
