@@ -50,6 +50,7 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.1" date="2026-12-14"><description><p>Restore map views, refine navigation and dialogs, and provide translations in 10 more languages.</p></description></release>
     <release version="0.5.0" date="2026-12-13"><description><p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p></description></release>
   </releases>
 </component>
