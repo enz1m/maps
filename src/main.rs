@@ -6,6 +6,8 @@ mod geo;
 mod handoff;
 mod map;
 mod net;
+mod overview;
+mod prefs;
 #[cfg(test)]
 mod tests;
 mod view;

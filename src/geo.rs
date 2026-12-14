@@ -8,6 +8,7 @@ pub const MIN_Z: u8 = 1;
 pub const MAX_Z: u8 = 19;
 pub const EDGE: f64 = 85.0511287798066;
 pub const SIDE: f64 = 256.;
+#[cfg(test)]
 pub const LONDON: Coord = Coord {
     lat: 51.50845,
     lon: -0.12845,
@@ -105,8 +106,8 @@ impl Grid {
 impl View {
     pub fn new(size: Size) -> Self {
         Self {
-            center: LONDON,
-            z: 16,
+            center: Coord { lat: 0., lon: 0. },
+            z: MIN_Z,
             size,
         }
     }

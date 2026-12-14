@@ -15,18 +15,20 @@ pub const SIZE: Size = Size::new(554., 592.);
 pub const MIN: Size = Size::new(350., 416.);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
-    Welcome,
     Map,
     Find,
     Layers,
     Results,
     Detail,
     About,
+    Shortcuts,
     Route,
 }
 #[derive(Clone, Debug)]
 pub enum Msg {
-    CacheReady(Option<(PathBuf, usize)>),
+    CacheReady(crate::prefs::Journal, Option<net::Disk>),
+    Save(u64),
+    Saved(u64, bool),
     Tick,
     Age,
     Resize(Size),
@@ -41,7 +43,7 @@ pub enum Msg {
     Activity,
     Idle,
     Fullscreen,
-    Open,
+    Tiles(bool),
     Find,
     Query(String),
     Submit,
@@ -52,6 +54,7 @@ pub enum Msg {
     Back,
     Hide,
     About,
+    Shortcuts,
     Source(bool),
     Pause,
     Retry,
@@ -61,7 +64,6 @@ pub enum Msg {
     Tap(Point),
     Pan(f32, f32),
     Zoom(i8, Option<Point>),
-    Home,
     Recenter,
     Arrivals,
     SetStart,
@@ -85,6 +87,8 @@ pub struct Maps {
     pub online: bool,
     pub disabled: bool,
     pub opened: bool,
+    pub restoring: bool,
+    pub journal: crate::prefs::Journal,
     pub(crate) pending: Option<crate::handoff::Offer>,
     serial: u64,
     pub list: Option<List>,
@@ -113,19 +117,20 @@ impl Maps {
         reduced: bool,
         disabled: bool,
     ) -> (Self, Task<Msg>) {
-        let (app, boot) = Self::init(desktop, dark, reduced, disabled, None);
+        let (mut app, boot) = Self::init(desktop, dark, reduced, disabled, None);
+        app.restoring = true;
         let prepare = Task::perform(
             async {
                 tokio::task::spawn_blocking(|| {
-                    let path = dirs::cache_dir()?.join("enz-maps/osm");
-                    let count = net::prepare(&path).ok()?;
-                    Some((path, count))
+                    let prefs = crate::prefs::Journal::load();
+                    let cache = dirs::cache_dir()
+                        .and_then(|d| net::Disk::open(&d.join("enz-maps/osm")).ok());
+                    (prefs, cache)
                 })
                 .await
-                .ok()
-                .flatten()
+                .unwrap_or_else(|_| (crate::prefs::Journal::missing(), None))
             },
-            Msg::CacheReady,
+            |(prefs, cache)| Msg::CacheReady(prefs, cache),
         );
         (app, Task::batch([boot, prepare]))
     }
@@ -154,7 +159,9 @@ impl Maps {
                 fullscreen: false,
                 focused: true,
                 reduced,
-                panel: Panel::Welcome,
+                panel: Panel::Map,
+                journal: crate::prefs::Journal::missing(),
+                restoring: false,
                 query: String::new(),
                 notice: None,
                 online: true,
@@ -220,6 +227,7 @@ impl Maps {
             self.themes.subscription().map(|e| Msg::Theme(Box::new(e))),
             self.desktop.subscription(|_| Msg::Activate),
             iced::event::listen_with(events),
+            self.journal.subscription(),
         ];
         if let Some(job) = &self.job {
             streams.push(job.wake());
@@ -270,14 +278,28 @@ impl Maps {
         self.clear();
         self.start = None;
         self.selected = Some(Item::pin(offer.point));
+        self.opened |= self.online && !self.disabled;
         self.place(offer.point, 16)
     }
     fn sync(&mut self) {
+        if self.restoring {
+            return;
+        }
+        self.journal.record(crate::prefs::State::current(
+            self.view,
+            self.online,
+            self.opened,
+        ));
         if self.pending.is_some() && self.focused {
             return;
         }
-        if self.opened && self.online && self.focused && !self.disabled && self.live() {
-            self.tiles.set(self.view)
+        if self.opened
+            && self.focused
+            && !self.disabled
+            && self.live()
+            && (self.online || self.tiles.ready())
+        {
+            self.tiles.plan(self.view, self.online)
         } else {
             self.tiles.pause()
         }
@@ -303,7 +325,6 @@ impl Maps {
     fn place(&mut self, c: Coord, z: u8) {
         self.view.center = c;
         self.view.z = z;
-        self.opened = true;
         self.anchor = Some(c);
         self.sync()
     }
@@ -382,6 +403,20 @@ impl Maps {
         self.dispatch(m, now())
     }
     pub fn dispatch(&mut self, m: Msg, at: i64) -> Task<Msg> {
+        if self.restoring
+            && !matches!(
+                m,
+                Msg::CacheReady(..)
+                    | Msg::Resize(_)
+                    | Msg::Theme(_)
+                    | Msg::Close
+                    | Msg::Window(_)
+                    | Msg::Focused(_)
+                    | Msg::Activate
+            )
+        {
+            return Task::none();
+        }
         if let Msg::Decide(id, allow) = &m {
             self.decide(*id, *allow);
             return Task::none();
@@ -401,7 +436,9 @@ impl Maps {
                 | Msg::Close
                 | Msg::Window(_)
                 | Msg::Activate
-                | Msg::CacheReady(_)
+                | Msg::CacheReady(..)
+                | Msg::Save(_)
+                | Msg::Saved(..)
                 | Msg::Age => {}
                 _ => return Task::none(),
             }
@@ -410,7 +447,9 @@ impl Maps {
         let mut task = Task::none();
         if !matches!(
             m,
-            Msg::CacheReady(_)
+            Msg::CacheReady(..)
+                | Msg::Save(_)
+                | Msg::Saved(..)
                 | Msg::Tick
                 | Msg::Age
                 | Msg::Resize(_)
@@ -424,9 +463,21 @@ impl Maps {
             self.menu = false
         }
         match m {
-            Msg::CacheReady(path) => {
+            Msg::Save(seq) => return self.journal.flush(Some(seq)),
+            Msg::Saved(n, ok) => self.journal.completed(n, ok),
+            Msg::CacheReady(journal, path) => {
+                self.restoring = false;
+                self.view.center = journal.latest.center;
+                self.view.z = journal.latest.zoom;
+                self.opened = journal.latest.tiles;
+                self.online = journal.latest.online;
+                self.anchor = Some(self.view.center);
+                self.journal = journal;
                 self.tiles = Tiles::prepared(path);
                 self.sync();
+                if self.pending.is_some() {
+                    task = focus("decline");
+                }
             }
             Msg::Age => {}
             Msg::Tick => {
@@ -459,7 +510,7 @@ impl Maps {
             Msg::Close | Msg::Window(WindowCommand::Close) => {
                 self.stop();
                 self.tiles.pause();
-                return iced::exit();
+                return self.journal.flush(None);
             }
             Msg::Window(c) => {
                 return window::latest()
@@ -492,11 +543,9 @@ impl Maps {
                     })
                 });
             }
-            Msg::Open | Msg::Home => {
-                self.open(Panel::Map);
-                self.clear();
-                self.start = None;
-                self.place(crate::geo::LONDON, 16)
+            Msg::Tiles(on) if !self.disabled => {
+                self.opened = on;
+                self.sync();
             }
             Msg::Find => {
                 self.open(Panel::Find);
@@ -513,7 +562,7 @@ impl Maps {
                 q.input = self.query.clone();
                 self.fetch(q)
             }
-            Msg::Layers if self.opened => self.open(Panel::Layers),
+            Msg::Layers => self.open(Panel::Layers),
             Msg::Layer(k)
                 if self.panel == Panel::Layers
                     && !matches!(k, Kind::Search | Kind::Arrivals | Kind::Journey) =>
@@ -537,6 +586,16 @@ impl Maps {
                     self.notice = Some("This response is old. Request a fresh one.");
                     return task;
                 }
+                if k == Kind::Search {
+                    if let Some(c) = p.pos {
+                        self.open(Panel::Map);
+                        self.clear();
+                        self.query.clear();
+                        self.place(c, self.view.z);
+                        return focus("find");
+                    }
+                    return task;
+                }
                 self.open(Panel::Detail);
                 self.route_frame = None;
                 if k == Kind::Journey {
@@ -546,20 +605,12 @@ impl Maps {
                         frame.fit(&mut self.view, 17);
                         self.sync()
                     }
-                } else if let Some(c) = p.pos {
-                    if k == Kind::Search {
-                        let z = if p.brief.starts_with("City") || p.brief.starts_with("Town") {
-                            13
-                        } else {
-                            16
-                        };
-                        self.place(c, z)
-                    } else if self.view.screen(c).distance(self.view.middle())
+                } else if let Some(c) = p.pos
+                    && self.view.screen(c).distance(self.view.middle())
                         > self.view.size.width.min(self.view.size.height) * 0.30
-                    {
-                        self.view.center = c;
-                        self.sync()
-                    }
+                {
+                    self.view.center = c;
+                    self.sync()
                 }
                 self.selected = Some(p)
             }
@@ -575,17 +626,22 @@ impl Maps {
                     {
                         Panel::Find
                     }
-                    _ if !self.opened => Panel::Welcome,
                     _ => Panel::Map,
                 };
                 self.stop();
                 self.panel = target;
+                if target == Panel::Map {
+                    task = focus("find")
+                }
             }
-            Msg::Hide => self.open(if self.opened {
-                Panel::Map
-            } else {
-                Panel::Welcome
-            }),
+            Msg::Hide => {
+                self.open(Panel::Map);
+                task = focus("find")
+            }
+            Msg::Shortcuts => {
+                self.open(Panel::Shortcuts);
+                task = focus("hide")
+            }
             Msg::About => self.open(Panel::About),
             Msg::Pause => {
                 self.stop();
@@ -622,24 +678,24 @@ impl Maps {
                         });
                 }
             }
-            Msg::Pan(dx, dy) if self.panel == Panel::Map && self.opened => {
+            Msg::Pan(dx, dy) if self.panel == Panel::Map => {
                 self.route_frame = None;
                 self.view.pan(dx, dy);
                 self.sync()
             }
-            Msg::Zoom(d, p) if self.panel == Panel::Map && self.opened => {
+            Msg::Zoom(d, p) if self.panel == Panel::Map => {
                 self.route_frame = None;
                 self.view.zoom(d, p.unwrap_or_else(|| self.view.middle()));
                 self.sync()
             }
-            Msg::Recenter if self.opened => {
+            Msg::Recenter => {
                 if let Some(p) = self.anchor {
                     self.route_frame = None;
                     self.view.center = p;
                     self.sync()
                 }
             }
-            Msg::Tap(p) if self.panel == Panel::Map && self.opened => {
+            Msg::Tap(p) if self.panel == Panel::Map => {
                 let selected_pin = self.selected.as_ref().and_then(|item| item.pos);
                 if let Some(pos) = selected_pin {
                     let pin = self.view.screen(pos);
@@ -666,7 +722,7 @@ impl Maps {
                 self.clear();
                 self.selected = Some(Item::pin(self.view.here(p)))
             }
-            Msg::Pin if self.opened => {
+            Msg::Pin if self.panel == Panel::Map => {
                 self.open(Panel::Detail);
                 self.clear();
                 self.selected = Some(Item::pin(self.view.center))
@@ -716,6 +772,7 @@ impl Maps {
                         return task;
                     }
                     Key::Named(Named::F11) => Msg::Fullscreen,
+                    Key::Named(Named::F1) => Msg::Shortcuts,
                     Key::Named(Named::ArrowLeft) if self.panel == Panel::Map => Msg::Pan(90., 0.),
                     Key::Named(Named::ArrowRight) if self.panel == Panel::Map => Msg::Pan(-90., 0.),
                     Key::Named(Named::ArrowUp) if self.panel == Panel::Map => Msg::Pan(0., 90.),
@@ -729,7 +786,7 @@ impl Maps {
                     Key::Character(k) if self.panel == Panel::Map => match k.as_str() {
                         "+" | "=" => Msg::Zoom(1, None),
                         "-" => Msg::Zoom(-1, None),
-                        "p" => Msg::Pin,
+                        "p" | "P" => Msg::Pin,
                         "0" => Msg::Recenter,
                         _ => return task,
                     },

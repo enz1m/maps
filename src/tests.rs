@@ -25,6 +25,12 @@ fn init(dark: bool, path: Option<PathBuf>) -> Maps {
     )
     .0
 }
+fn london_map(a: &mut Maps) {
+    a.view.center = LONDON;
+    a.view.z = 16;
+    a.anchor = Some(LONDON);
+    send(a, Msg::Tiles(true));
+}
 fn send(a: &mut Maps, m: Msg) {
     let _ = a.update(m);
 }
@@ -142,7 +148,11 @@ fn focal_point_and_zoom_limits() {
 }
 #[test]
 fn visible_only_wrap_dedupe_and_caps() {
-    let v = View::new(app::SIZE);
+    let v = View {
+        center: LONDON,
+        z: 16,
+        size: app::SIZE,
+    };
     assert_eq!(v.needed().len(), 12);
     for (_, p) in v.layout() {
         assert!(p.x + 256. > 0. && p.y + 256. > 0. && p.x < v.size.width && p.y < v.size.height)
@@ -364,7 +374,7 @@ fn startup_submit_cancel_never_types_a_request() {
 #[test]
 fn active_layer_and_cache_reuse() {
     let mut a = init(false, None);
-    click(&mut a, "open");
+    london_map(&mut a);
     click(&mut a, "layers");
     click(&mut a, "shops");
     let q = a.request.clone().unwrap();
@@ -388,7 +398,7 @@ fn active_layer_and_cache_reuse() {
 #[test]
 fn mouse_keyboard_and_fullscreen() {
     let mut a = init(false, None);
-    click(&mut a, "open");
+    london_map(&mut a);
     let before = a.view.center;
     click(&mut a, "plus");
     assert_eq!(a.view.z, 17);
@@ -418,8 +428,8 @@ fn controls_and_credits_never_leave_the_window() {
         ] {
             let mut a = init(d, None);
             send(&mut a, Msg::Resize(size));
-            visible(&a, &["open", "osm"]);
-            click(&mut a, "open");
+            visible(&a, &["load", "osm"]);
+            london_map(&mut a);
             visible(
                 &a,
                 &["plus", "minus", "pin", "layers", "recenter", "find", "osm"],
@@ -470,7 +480,10 @@ fn native_drag_click_and_wheel() {
         mouse::{Button, Event as Mouse, ScrollDelta},
     };
     let mut a = init(false, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
+    mock_results(&mut a);
+    click(&mut a, "item-1");
+    assert_eq!(a.panel, Panel::Map);
     let origin = a.view.center;
     let p = Point::new(199., 217.);
     let end = Point::new(282., 261.);
@@ -516,7 +529,7 @@ fn native_drag_click_and_wheel() {
 #[test]
 fn london_journey_requires_second_action() {
     let mut a = init(false, None);
-    click(&mut a, "open");
+    london_map(&mut a);
     click(&mut a, "pin");
     click(&mut a, "start");
     send(&mut a, Msg::Pan(0., 140.));
@@ -539,7 +552,7 @@ fn london_journey_requires_second_action() {
 #[test]
 fn expired_arrivals_offer_explicit_reload() {
     let mut a = init(false, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
     let mut q = Query::at(Kind::Arrivals, LONDON);
     q.input = "940GZZLUCHX".into();
     a.list = Some(data::List {
@@ -558,7 +571,7 @@ fn overlay_pixels_above_raster() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("frame");
     let mut a = init(false, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
     let image = iced::widget::image::Handle::from_rgba(256, 256, vec![253u8; 256 * 256 * 4]);
     for t in a.view.needed() {
         a.tiles.images.insert(t, image.clone());
@@ -644,7 +657,8 @@ fn search_action_occupies_trailing_slot_and_activates_once() {
                     );
                     assert!(
                         button.height >= 28.
-                            && button.width >= 44.
+                            && button.width >= 28.
+                            && (button.width - button.height).abs() < 1.
                             && button.y >= frame.y
                             && button.y + button.height <= frame.y + frame.height
                     );
@@ -733,7 +747,7 @@ fn supported_requests_are_exactly_the_local_client_catalogue() {
     }
     assert_eq!((found.len(), photon), (11, 6));
     let mut a = init(true, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
     a.view.center = Coord {
         lat: 47.5,
         lon: 19.04,
@@ -755,7 +769,7 @@ fn supported_requests_are_exactly_the_local_client_catalogue() {
 fn each_native_action_maps_to_the_reviewed_public_query() {
     for (name, q) in queries() {
         let mut a = init(false, None);
-        send(&mut a, Msg::Open);
+        london_map(&mut a);
         match q.kind {
             Kind::Search => {
                 send(&mut a, Msg::Find);
@@ -857,7 +871,7 @@ fn scroll_check(a: &Maps) {
 fn scroll_credits_activation_and_pause_at_minimum_size() {
     for dark in [false, true] {
         let mut a = init(dark, None);
-        send(&mut a, Msg::Open);
+        london_map(&mut a);
         a.view.size = app::MIN;
         a.list = Some(data::List {
             query: Query::at(Kind::Stops, LONDON),
@@ -1042,7 +1056,7 @@ fn handoff_requires_review_before_any_tile_plan() {
         Msg::Find,
         Msg::Pan(21., 12.),
         Msg::Zoom(1, None),
-        Msg::Open,
+        Msg::Tiles(true),
         Msg::Pause,
         Msg::Focused(false),
         Msg::Focused(true),
@@ -1068,7 +1082,7 @@ fn handoff_requires_review_before_any_tile_plan() {
 #[test]
 fn handoff_cancel_escape_and_stale_decisions_keep_work() {
     let mut a = init(true, None);
-    send(&mut a, Msg::Open);
+    london_map(&mut a);
     draw_route(&mut a, 60);
     let (old, zoom, start, end) = (
         a.view.center,
@@ -1113,7 +1127,7 @@ fn handoff_cannot_reenable_paused_or_disabled_downloads() {
         if !no_tiles {
             send(&mut a, Msg::Pause)
         }
-        send(&mut a, Msg::Open);
+        london_map(&mut a);
         let _ = a.review(Some(public_pin()));
         send(&mut a, Msg::Resize(app::MIN));
         visible(&a, &["decline", "accept-pin", "osm"]);
@@ -1162,4 +1176,234 @@ fn handoff_keyboard_starts_on_cancel_then_open() {
             .collect();
         assert_eq!(decisions, vec![(id, accept)]);
     }
+}
+include!("render_tests.rs");
+
+#[test]
+fn activate_search_row_anywhere_and_by_keyboard() {
+    use iced::{
+        Event,
+        advanced::widget::{Operation, operation::Outcome},
+        mouse::{Button, Event as Mouse},
+    };
+    for hit in 0..4 {
+        let mut a = init(hit % 2 == 1, None);
+        london_map(&mut a);
+        a.view.size = app::MIN;
+        a.fullscreen = true;
+        a.start = Some(LONDON);
+        mock_results(&mut a);
+        let pos = a.list.as_ref().unwrap().items[0].pos.unwrap();
+        let mut ui =
+            iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
+        ui.draw(&a.theme());
+        let entry = Id::new("item-0");
+        let b = ui.find(entry.clone()).unwrap().bounds();
+        assert!(b.width > 235. && b.height >= 44.);
+        if hit < 2 {
+            ui.point_at(Point::new(
+                if hit == 0 {
+                    b.x + 9.
+                } else {
+                    b.x + b.width - 9.
+                },
+                b.center().y,
+            ));
+            ui.simulate([
+                Event::Mouse(Mouse::ButtonPressed(Button::Left)),
+                Event::Mouse(Mouse::ButtonReleased(Button::Left)),
+            ]);
+        } else {
+            let mut op: Box<dyn Operation> = enzui_core::focus::focus_and_reveal_id::<()>(entry);
+            loop {
+                ui.operate(&mut *op);
+                match op.finish() {
+                    Outcome::Chain(next) => op = next,
+                    _ => break,
+                }
+            }
+            ui.tap_key(if hit == 2 { Named::Enter } else { Named::Space });
+        }
+        let msg: Vec<_> = ui.into_messages().collect();
+        assert_eq!(
+            msg.iter().filter(|m| matches!(m, Msg::Choose(0))).count(),
+            1,
+            "activation {hit}"
+        );
+        for m in msg {
+            send(&mut a, m)
+        }
+        assert_eq!(
+            (a.panel, a.z(), a.view.center, a.start, a.anchor),
+            (Panel::Map, 16, pos, Some(LONDON), Some(pos))
+        );
+        assert!(
+            a.fullscreen
+                && a.opened
+                && a.online
+                && a.query.is_empty()
+                && a.list.is_none()
+                && a.selected.is_none()
+        );
+        send(&mut a, Msg::Key(Key::Named(Named::ArrowRight), false));
+        assert_ne!(a.view.center, pos);
+        send(&mut a, Msg::Key(Key::Character("0".into()), false));
+        assert_eq!(a.view.center, pos);
+    }
+}
+#[test]
+fn compact_shortcuts_scroll_and_restore_navigation() {
+    use iced::advanced::widget::{Operation, operation::Outcome};
+    for dark in [false, true] {
+        let _scope = enzui_core::widget_runtime::WidgetRuntimeScope::new();
+        let mut a = init(dark, None);
+        london_map(&mut a);
+        a.view.size = app::MIN;
+        send(&mut a, Msg::Key(Key::Named(Named::F1), false));
+        assert_eq!(a.panel, Panel::Shortcuts);
+        let mut ui =
+            iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
+        ui.draw(&a.theme());
+        let sheet = probe(&mut ui, "place-sheet");
+        assert!(sheet.is_overflowing_y() && !sheet.is_overflowing_x());
+        let credit = ui.find(Id::new("osm")).unwrap().bounds();
+        let mut op: Box<dyn Operation> =
+            enzui_core::focus::focus_and_reveal_id::<()>(Id::new("hide"));
+        loop {
+            ui.operate(&mut *op);
+            match op.finish() {
+                Outcome::Chain(next) => op = next,
+                _ => break,
+            }
+        }
+        ui.point_at(sheet.bounds.center());
+        ui.tap_key(Named::End);
+        ui.draw(&a.theme());
+        assert!(probe(&mut ui, "place-sheet").translation.y > 0.);
+        assert_eq!(ui.find(Id::new("osm")).unwrap().bounds(), credit);
+        ui.tap_key(Named::Home);
+        ui.draw(&a.theme());
+        assert_eq!(probe(&mut ui, "place-sheet").translation.y, 0.);
+        drop(ui);
+        send(&mut a, Msg::Key(Key::Named(Named::Escape), false));
+        assert_eq!(a.panel, Panel::Map);
+        send(&mut a, Msg::Key(Key::Character("f".into()), true));
+        assert_eq!(a.panel, Panel::Find);
+        send(&mut a, Msg::Key(Key::Character("l".into()), true));
+        assert_eq!(a.panel, Panel::Layers);
+    }
+}
+#[test]
+fn preview_crop_quadrants_share_a_single_source_origin() {
+    for d in 1..=net::PARENT_DEPTH {
+        for x in 0..(1 << d) {
+            for y in 0..(1 << d) {
+                let k = Tile { x, y, z: d + 1 };
+                let p = Point::new((x * 256) as f32 - 79., (y * 256) as f32 + 111.);
+                let rect = map::parent_rect(k, p, d);
+                assert_eq!(rect.position(), Point::new(-79., 111.));
+                assert_eq!(rect.width, 256. * (1 << d) as f32);
+                assert_eq!(rect.width, rect.height);
+            }
+        }
+    }
+}
+#[test]
+fn startup_permissions_restore_without_implicit_consent() {
+    for (online, tiles, disabled) in [
+        (false, true, false),
+        (true, false, false),
+        (true, true, true),
+        (true, true, false),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut a = init(false, None);
+        a.live = true;
+        a.restoring = true;
+        a.disabled = disabled;
+        send(&mut a, Msg::Tiles(true));
+        assert!(!a.opened);
+        let mut prefs = crate::prefs::Journal::missing();
+        prefs.latest = crate::prefs::State {
+            center: LONDON,
+            zoom: 15,
+            online,
+            tiles,
+        };
+        send(
+            &mut a,
+            Msg::CacheReady(
+                prefs,
+                Some(net::Disk::open(&tmp.path().join("tiles")).unwrap()),
+            ),
+        );
+        assert_eq!(
+            (a.online, a.opened, a.view.z, a.disabled, a.anchor),
+            (online, tiles, 15, disabled, Some(LONDON))
+        );
+        assert_eq!(a.tiles.busy(), tiles && !disabled);
+        assert_eq!(a.tiles.downloads, 0);
+        send(&mut a, Msg::Focused(false));
+        assert!(!a.tiles.busy());
+    }
+}
+fn write_view(a: &mut Maps, force_close: bool) {
+    use iced::futures::StreamExt;
+    use iced_test::runtime::{Action, task};
+    let command = if force_close {
+        a.update(Msg::Close)
+    } else {
+        a.journal.flush(Some(1))
+    };
+    let mut events = task::into_stream(command).expect("persistence task");
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let event = events.next().await.unwrap();
+        if force_close {
+            assert!(matches!(event, Action::Exit))
+        } else {
+            assert!(matches!(event, Action::Output(Msg::Saved(1, true))))
+        }
+    });
+}
+fn reopen(a: &mut Maps, dir: PathBuf, first: crate::prefs::State) {
+    a.restoring = true;
+    let prefs = crate::prefs::Journal::open(dir, first).unwrap();
+    send(a, Msg::CacheReady(prefs, None));
+    assert!(!a.restoring && !a.journal.failed)
+}
+#[test]
+fn native_persistence_tasks_flush_on_idle_and_immediate_close() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("app-state");
+    let fallback = crate::prefs::State::first([None, None, Some("hu_HU".into())]);
+    let world = crate::prefs::State::first([None, None, None]);
+    let mut a = init(false, None);
+    reopen(&mut a, dir.clone(), fallback);
+    assert_eq!(a.view.center, fallback.center);
+    send(&mut a, Msg::Zoom(1, None));
+    write_view(&mut a, false);
+    let at = a.view.center;
+    let z = a.z();
+    drop(a);
+    let mut a = init(true, None);
+    reopen(&mut a, dir.clone(), world);
+    assert_eq!((a.view.center, a.z()), (at, z));
+    send(&mut a, Msg::Tiles(true));
+    send(&mut a, Msg::Pause);
+    for _ in 0..25 {
+        send(&mut a, Msg::Pan(3., -1.));
+    }
+    let at = a.view.center;
+    write_view(&mut a, true);
+    drop(a);
+    let mut b = init(true, None);
+    reopen(&mut b, dir, world);
+    assert!(b.view.center.distance(at) < 0.001);
+    assert_eq!(b.z(), z);
+    assert!(b.opened && !b.online);
+    assert!(b.tiles.downloads == 0 && !b.tiles.busy());
 }
