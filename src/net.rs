@@ -677,7 +677,8 @@ impl Tiles {
         let work = if !self.queue.is_empty() && self.check.is_none() {
             Some(self.settle - Duration::from_millis(250))
         } else if !self.misses.is_empty() && self.running.len() < 2 {
-            Some(self.settle.max(self.network))
+            let work = self.settle.max(self.network);
+            Some(self.blocked.map_or(work, |blocked| work.max(blocked)))
         } else {
             None
         };
@@ -1302,10 +1303,32 @@ mod tile_checks {
         assert!(t.misses.contains(&k));
         assert!(t.running.is_empty());
         assert_eq!(t.downloads, 0);
-        let wake = t.wake_at().expect("pending work must be scheduled");
-        assert!(wake <= t.blocked.unwrap());
-        assert_eq!(wake, t.settle.max(t.network));
+        let wake = t.wake_at().expect("backoff expiry must be scheduled");
+        assert_eq!(wake, t.blocked.unwrap());
+        assert!(wake > Instant::now());
         assert!(t.wake_at().is_some());
+    }
+
+    #[test]
+    fn blocked_miss_wakes_only_at_backoff_end() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut t = Tiles::new(Some(tmp.path().join("cache")));
+        let tile = Tile {
+            z: 16,
+            x: 32744,
+            y: 21790,
+        };
+        let blocked = Instant::now() + Duration::from_secs(300);
+        t.blocked = Some(blocked);
+        t.misses.push_back(tile);
+        for _ in 0..2 {
+            assert_eq!(t.wake_at(), Some(blocked));
+            assert!(t.wake_at().unwrap() > Instant::now());
+            t.tick();
+            assert!(t.running.is_empty());
+            assert_eq!(t.downloads, 0);
+            assert!(t.misses.contains(&tile));
+        }
     }
 
     #[test]
