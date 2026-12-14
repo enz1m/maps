@@ -674,33 +674,29 @@ impl Tiles {
         }
     }
     fn wake_at(&self) -> Option<Instant> {
-        let mut work = if !self.queue.is_empty() && self.check.is_none() {
+        let work = if !self.queue.is_empty() && self.check.is_none() {
             Some(self.settle - Duration::from_millis(250))
         } else if !self.misses.is_empty() && self.running.len() < 2 {
             Some(self.settle.max(self.network))
         } else {
             None
         };
-        if !self.misses.is_empty()
-            && let Some(blocked) = self.blocked
-        {
-            work = Some(work.map_or(blocked, |at| at.max(blocked)));
-        }
         let expiry = self
             .valid
             .values()
             .chain(self.fallback.values().map(|entry| &entry.until))
             .filter_map(|until| {
-                let elapsed = SystemTime::now().duration_since(*until).unwrap_or_default();
-                (elapsed < MAX_EXPIRY_AGE)
-                    .then(|| Instant::now().checked_sub(elapsed))
-                    .flatten()
+                let now = SystemTime::now();
+                match until.duration_since(now) {
+                    Ok(remaining) => Instant::now().checked_add(remaining),
+                    Err(expired) => (expired.duration() < MAX_EXPIRY_AGE)
+                        .then(|| Instant::now().checked_sub(expired.duration()))
+                        .flatten(),
+                }
             })
             .min();
-        match (work, expiry) {
-            (Some(work), Some(expiry)) => Some(work.min(expiry)),
-            (work, expiry) => work.or(expiry),
-        }
+        let blocked = (!self.misses.is_empty()).then_some(self.blocked).flatten();
+        [work, expiry, blocked].into_iter().flatten().min()
     }
     pub fn subscriptions(&self, streams: &mut Vec<iced::Subscription<crate::app::Msg>>) {
         if !self.enabled {
@@ -1306,10 +1302,55 @@ mod tile_checks {
         assert!(t.misses.contains(&k));
         assert!(t.running.is_empty());
         assert_eq!(t.downloads, 0);
+        let wake = t.wake_at().expect("pending work must be scheduled");
+        assert!(wake <= t.blocked.unwrap());
+        assert_eq!(wake, t.settle.max(t.network));
+        assert!(t.wake_at().is_some());
+    }
+
+    #[test]
+    fn future_exact_fallback_and_backoff_deadlines_stay_in_the_future() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut t = Tiles::new(Some(tmp.path().join("cache")));
+        assert_eq!(t.wake_at(), None);
+        let exact = Tile {
+            z: 16,
+            x: 32744,
+            y: 21790,
+        };
+        let fallback = Tile {
+            z: 15,
+            x: 16372,
+            y: 10895,
+        };
+        let exact_until = SystemTime::now() + Duration::from_secs(3600);
+        let fallback_until = SystemTime::now() + Duration::from_secs(1800);
+        t.images
+            .insert(exact, Handle::from_rgba(256, 256, vec![1; 256 * 256 * 4]));
+        t.valid.insert(exact, exact_until);
+        t.fallback.insert(
+            fallback,
+            Entry {
+                image: Handle::from_rgba(256, 256, vec![0; 256 * 256 * 4]),
+                until: fallback_until,
+            },
+        );
+        t.blocked = Some(Instant::now() + Duration::from_secs(900));
+        t.settle = Instant::now() + Duration::from_secs(2700);
+        t.network = t.settle;
+        t.misses.clear();
+        let wake = t.wake_at().expect("future expiry must be scheduled");
+        assert!(t.image(exact).is_some());
+        assert!(t.preview(fallback).is_some());
+        assert!(wake > Instant::now() + Duration::from_secs(1500));
+        assert!(wake < Instant::now() + Duration::from_secs(1900));
+        t.tick();
+        t.misses.push_back(exact);
+        t.settle = t.blocked.unwrap();
         let wake = t.wake_at().expect("backoff expiry must be scheduled");
         assert!(wake >= t.blocked.unwrap());
-        assert!(wake <= t.blocked.unwrap() + SPACING);
-        assert!(t.wake_at().is_some());
+        assert!(wake < Instant::now() + Duration::from_secs(1000));
+        assert_eq!(t.downloads, 0);
     }
 
     #[test]
