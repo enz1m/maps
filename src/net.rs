@@ -598,6 +598,7 @@ pub struct Tiles {
     pub downloads: usize,
     pub hits: usize,
     allow_network: bool,
+    enabled: bool,
     dir: Option<Disk>,
     fallback: HashMap<Tile, Entry>,
     wanted: HashSet<Tile>,
@@ -628,6 +629,7 @@ impl Tiles {
             downloads: 0,
             hits: 0,
             allow_network: true,
+            enabled: true,
             dir: path,
             fallback: HashMap::new(),
             wanted: HashSet::new(),
@@ -664,6 +666,12 @@ impl Tiles {
         self.recent.clear();
         self.grid = None;
     }
+    pub fn set_enabled(&mut self, enabled: bool) {
+        self.enabled = enabled;
+        if !enabled {
+            self.pause();
+        }
+    }
     fn wake_at(&self) -> Option<Instant> {
         let work = if !self.queue.is_empty() && self.check.is_none() {
             Some(self.settle - Duration::from_millis(250))
@@ -685,6 +693,9 @@ impl Tiles {
         }
     }
     pub fn subscriptions(&self, streams: &mut Vec<iced::Subscription<crate::app::Msg>>) {
+        if !self.enabled {
+            return;
+        }
         if let Some(when) = self.wake_at() {
             streams.push(crate::deadline::work(when));
         }
@@ -838,6 +849,7 @@ impl Tiles {
         self.plan(view, true)
     }
     pub fn plan(&mut self, view: View, allow_network: bool) {
+        self.enabled = true;
         if self.allow_network != allow_network {
             self.pause();
             self.allow_network = allow_network;
@@ -996,6 +1008,9 @@ impl Tiles {
         }
     }
     pub fn tick(&mut self) {
+        if !self.enabled {
+            return;
+        }
         let t = Instant::now();
         let now = SystemTime::now();
         if self.valid.values().any(|until| *until <= now)
@@ -1140,6 +1155,9 @@ impl Tiles {
                 until: SystemTime::now() + Duration::from_secs(WEEK),
             },
         );
+    }
+    pub(crate) fn qa_expiry(&mut self, k: Tile, until: SystemTime) {
+        self.valid.insert(k, until);
     }
 }
 

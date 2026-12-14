@@ -1512,6 +1512,45 @@ fn source_follows_coverage_not_download_permission() {
     assert!(!credit::osm_visible(&a));
 }
 #[test]
+fn expiry_does_not_restart_stopped_or_unfocused_tile_work() {
+    for stop in [true, false] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut a = init(false, Some(tmp.path().join("tiles")));
+        a.live = true;
+        london_map(&mut a);
+        let expiry = std::time::SystemTime::now() + Duration::from_millis(30);
+        for k in a.view.needed() {
+            a.tiles.qa_expiry(k, expiry);
+        }
+        if stop {
+            send(&mut a, Msg::Tiles(false));
+            assert!(!a.opened);
+        } else {
+            send(&mut a, Msg::Focused(false));
+        }
+        assert!(!a.tiles.busy());
+        std::thread::sleep(Duration::from_millis(45));
+        send(&mut a, Msg::Tick);
+        assert!(
+            !a.tiles.busy(),
+            "expiry restarted work after {}",
+            if stop {
+                "Stop map downloads"
+            } else {
+                "losing focus"
+            }
+        );
+        assert_eq!(a.tiles.downloads, 0);
+        if stop {
+            send(&mut a, Msg::Tiles(true));
+        } else {
+            send(&mut a, Msg::Focused(true));
+        }
+        assert!(a.tiles.busy(), "resuming must revalidate expired tiles");
+    }
+}
+
+#[test]
 fn keyboard_close_and_text_link_activation() {
     use iced::{
         Event,

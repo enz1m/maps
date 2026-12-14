@@ -293,15 +293,10 @@ impl Maps {
         if self.pending.is_some() && self.focused {
             return;
         }
-        if self.opened
-            && self.focused
-            && !self.disabled
-            && self.live()
-            && (self.online || self.tiles.ready())
-        {
+        let enabled = self.opened && self.focused && !self.disabled && self.live();
+        self.tiles.set_enabled(enabled);
+        if enabled && (self.online || self.tiles.ready()) {
             self.tiles.plan(self.view, self.online)
-        } else {
-            self.tiles.pause()
         }
     }
     fn stop(&mut self) {
