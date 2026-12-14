@@ -12,7 +12,6 @@ use enzui_widgets::{
     button::{ButtonKind as Style, ButtonSize, enz_button},
     icon::{IconTone, enz_icon},
     key_badge::enz_key_badge,
-    link::{LinkSize, LinkTokens, enz_link},
     list_row_surface::enz_list_row_surface,
     scroll_view::enz_scroll_view,
     text_field::{TextFieldSize, enz_text_field_owned},
@@ -195,45 +194,6 @@ pub fn root(a: &Maps) -> El<'_> {
         .on_idle(Duration::from_millis(2000), Msg::Idle)
         .into_element()
 }
-// Attribution stays legible when controls hide or requests pause.
-fn credit(a: &Maps) -> El<'_> {
-    let theme = a.theme();
-    let p = palette(&theme);
-    let mut ink = LinkTokens::from_palette(&p);
-    ink.accent = enzui_theme::Palette::with_contrast_on(p.surface_elevated, p.accent, 5.);
-    ink.accent_hover =
-        enzui_theme::Palette::with_contrast_on(p.surface_elevated, p.accent_hover, 5.);
-    let entry =
-        |name: &'static str, url: &'static str, id: &'static str, osm: bool| -> El<'static> {
-            if !a.online || a.pending.is_some() {
-                return container(text(name).size(LinkSize::Md.text_size()))
-                    .id(Id::new(id))
-                    .into();
-            }
-            enz_link(name, url, move |_| Msg::Source(osm))
-                .tokens(ink)
-                .size(LinkSize::Md)
-                .id(Id::new(id))
-                .into_element()
-        };
-    let mut c = column![entry(
-        "© OpenStreetMap contributors",
-        "https://www.openstreetmap.org/copyright",
-        "osm",
-        true
-    )]
-    .align_x(Alignment::End)
-    .spacing(1);
-    if a.tfl() {
-        c = c.push(entry(
-            "Powered by TfL Open Data",
-            "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service",
-            "tfl",
-            false,
-        ));
-    }
-    surface(c, 5, 8.)
-}
 fn attribution(a: &Maps) -> El<'_> {
     let (m, label) = a.view.scale();
     let left: El = if a.view.size.width >= 460. {
@@ -247,13 +207,13 @@ fn attribution(a: &Maps) -> El<'_> {
     } else {
         Space::new().width(1).into()
     };
-    let foot = row![left, Space::new().width(Fill), credit(a)]
+    let foot = row![left, Space::new().width(Fill), crate::credit::links(a)]
         .align_y(Alignment::End)
         .spacing(5);
     container(foot)
         .align_bottom(Fill)
         .width(Fill)
-        .padding([8, 10])
+        .padding(Padding::from(0).left(10.).right(7.).bottom(4.))
         .into()
 }
 fn body(a: &Maps) -> El<'_> {
@@ -423,24 +383,24 @@ fn body(a: &Maps) -> El<'_> {
                 layers.push(container(surface(note, 6, 14.)).padding(Padding::from(12).top(55)))
         }
     } else {
-        let max_h = (a.view.size.height - if a.tfl() { 148. } else { 128. }).max(190.);
+        let max_h = (a.view.size.height - if a.tfl() { 118. } else { 98. }).max(200.);
+        let gutter = enzui_theme::text_defaults::scrollbar()
+            .normalized()
+            .hit_width
+            .max(12.);
         let panel = container(
-            enz_scroll_view(container(sheet(a)).width(Fill))
+            enz_scroll_view(container(sheet(a)).width(Fill).id(Id::new("sheet-body")))
                 .id(Id::new("place-sheet"))
-                .insets(
-                    0.,
-                    enzui_theme::text_defaults::scrollbar()
-                        .normalized()
-                        .hit_width,
-                    0.,
-                    0.,
-                )
+                .insets(gutter, gutter, 4., 12.)
+                .scrollbar_insets(Padding::from(0).bottom(13.))
                 .height(Length::Shrink)
                 .into_element(),
         )
-        .height(Length::Shrink.max(max_h))
-        .width(Length::Fill.max(322.));
-        let floating = surface(panel, 11, 18.);
+        .height(Length::Shrink.max(max_h - 36.));
+        let group = container(column![header(a, gutter), panel])
+            .width(Length::Fill.max(344.))
+            .id(Id::new("sheet-shell"));
+        let floating = surface(group, 0, 18.);
         let x = container(floating)
             .padding(
                 Padding::from(12)
@@ -457,7 +417,7 @@ fn body(a: &Maps) -> El<'_> {
     }
     layers.push(attribution(a)).into()
 }
-fn sheet(a: &Maps) -> El<'_> {
+fn header(a: &Maps, gutter: f32) -> El<'_> {
     let header = match a.panel {
         Panel::Find => "Find a place",
         Panel::Layers => "Explore this area",
@@ -476,16 +436,37 @@ fn sheet(a: &Maps) -> El<'_> {
         Panel::Shortcuts => "Keyboard shortcuts",
         _ => "Maps",
     };
-    let mut top = row![].spacing(5).align_y(Alignment::Center);
-    if (a.panel == Panel::Detail && a.list.is_some())
-        || matches!(a.panel, Panel::Route | Panel::Results)
-    {
-        top = top.push(icon("chevron-left", "Back", "back", Msg::Back, true))
+
+    let back = (a.panel == Panel::Detail && a.list.is_some())
+        || matches!(a.panel, Panel::Route | Panel::Results);
+    let mut top = row![].spacing(4).align_y(Alignment::Center);
+    if back {
+        top = top.push(
+            enz_toolbar_icon("chevron-left", Msg::Back)
+                .aria_label("Back")
+                .tooltip("Back")
+                .size(30., 16.)
+                .hover_fill_inset(2.)
+                .id(Id::new("back"))
+                .into_element(),
+        );
     }
-    top = top
-        .push(container(title(header, 17.)).width(Fill))
-        .push(icon("x", "Close", "hide", Msg::Hide, true));
-    let mut all = column![top].spacing(9).width(Fill);
+    let close = enz_toolbar_icon("x", Msg::Hide)
+        .aria_label(format!("Close {header}"))
+        .tooltip("Close")
+        .size(30., 16.)
+        .hover_fill_inset(2.)
+        .id(Id::new("hide"))
+        .into_element();
+    // The close target's centre coincides with the 18 px corner arc. The body
+    // owns the scrollbar, so neither scroll nor a permanent thumb moves the X.
+    top.push(container(title(header, 17.)).width(Fill))
+        .push(close)
+        .padding(Padding::from(3).left(if back { 3. } else { gutter }))
+        .into()
+}
+fn sheet(a: &Maps) -> El<'_> {
+    let mut all = column![].spacing(9).width(Fill);
     if let Some(msg) = a.notice {
         all = all.push(sub(msg))
     }
@@ -653,10 +634,11 @@ fn sheet(a: &Maps) -> El<'_> {
             }
         }
         Panel::About => {
-            all=all.push(title("Places & public transport",14.)).push(sub("OpenStreetMap tiles and Photon search use OSM data, ODbL. No automatic GPS or IP location. Search and layers run only when requested. Photon is a shared demo for occasional use. 25 MiB private tile cache. Reuse: up to 7 days. Older files may remain for revalidation. Maps saves your last center, zoom and request preferences on this computer. Offline overview: Natural Earth 1:110m (public domain). Country borders are approximate and may be disputed."))
+            all=all.push(title("Places & public transport",14.)).push(sub("Tiles and Photon: © OpenStreetMap contributors, ODbL.\nopenstreetmap.org/copyright"))
+ .push(sub("No automatic GPS or IP location. Search and layers run only when requested. Photon is a shared demo for occasional use. 25 MiB private tile cache. Reuse: up to 7 days. Older files may remain for revalidation. Maps saves your last center, zoom and request preferences on this computer. Offline overview: Natural Earth 1:110m (public domain). Country borders are approximate and may be disputed."))
  .push(sub("London: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019]."))
  .push(sub("Nearby lists are samples. TfL times are local to London. Status, arrivals, cycle counts and journeys are snapshots, not live navigation."))
- .push(btn("TfL licence terms","terms",Msg::Source(false),false)).push(rule::horizontal(1))
+ .push(if a.online {btn("TfL licence terms","terms",Msg::Source(false),false)}else{sub("tfl.gov.uk/corporate/terms-and-conditions/transport-data-service")}).push(rule::horizontal(1))
  .push(btn("Keyboard shortcuts","keys",Msg::Shortcuts,false));
             if a.journal.failed {
                 all = all.push(sub("The last view cannot be saved in this session."))
@@ -706,7 +688,7 @@ fn results(a: &Maps) -> El<'_> {
         .label(format!("{}, {}", p.name, p.brief))
         .outer_gutter(0.)
         .row_height(48.)
-        .content_padding(9.)
+        .content_padding(5.)
         .reduced_motion(a.reduced || a.themes.theme().motion.reduced_motion)
         .id(Id::from(format!("item-{i}")))
         .into_element();

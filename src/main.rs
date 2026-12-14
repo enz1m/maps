@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod app;
+mod credit;
 mod data;
 mod deadline;
 mod geo;

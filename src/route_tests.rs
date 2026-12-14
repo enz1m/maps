@@ -49,6 +49,7 @@ fn resized_journey_respects_controls_until_manual_navigation() {
             && dest.x + 15. <= a.view.size.width - 52.
             && src.x >= 12.
             && src.y + 12. < a.view.size.height - 110.;
+        seed_one(&mut a);
         visible(&a, &["osm", "tfl", "plus", "find", "results"]);
         for manual in [Msg::Pan(-63., 17.), Msg::Zoom(1, None), Msg::Recenter] {
             send(&mut a, Msg::Choose(0));

@@ -754,6 +754,9 @@ impl Tiles {
         }
         self.fallback = kept;
     }
+    pub fn has_raster(&self) -> bool {
+        !self.images.is_empty() || !self.fallback.is_empty()
+    }
     pub fn preview(&self, k: Tile) -> Option<&Handle> {
         self.fallback
             .get(&k)

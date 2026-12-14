@@ -24,6 +24,8 @@ Search runs on submit, never while typing. Activate a result anywhere, with Ente
 
 The offline 1:110m overview uses [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public-domain land and country outlines. Borders are generalized and may be disputed. It is not a navigational or legal reference. To rebuild the two bundled files, save `ne_110m_land.geojson` and `ne_110m_admin_0_countries.geojson` from [this exact snapshot](https://github.com/nvkelso/natural-earth-vector/tree/ca96624a56bd078437bca8184e78163e5039ad19/geojson) in a separate folder and run `python3 tools/overview.py /path/to/folder`. The tool checks both SHA-256 values. No runtime data download is needed for this overview.
 
+The map’s small gray credit is a link. Raster tiles (including locally cached or zoom previews) and Photon results show the [OpenStreetMap credit](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines). With requests paused it opens **Map sources** in the app, not an external URL. The local overview alone says Natural Earth. TfL results keep their own line.
+
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. [Tile policy](https://operations.osmfoundation.org/policies/tiles/). [Photon by komoot](https://github.com/komoot/photon) is a shared demo for occasional lookups. [Powered by TfL Open Data](https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service). Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019]. Transport results are snapshots.
 
 ## Build and run

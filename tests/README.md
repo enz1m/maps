@@ -7,3 +7,7 @@ ICED_TEST_BACKEND=tiny-skia cargo test --locked tests::gallery -- --exact --igno
 ```
 
 The renderer never contacts a tile, search or transport provider. Its PNGs do not exercise a desktop compositor, a live geocoder or live provider response timing.
+
+To inspect dialog geometry and credit rendering with the same settings, point MAPS_CAPTURES at another empty directory. The output contains measured widget bounds and native frames, including an artificial high-contrast pattern.
+
+    ICED_TEST_BACKEND=tiny-skia cargo test --locked tests::sheet_gallery -- --exact --ignored --nocapture

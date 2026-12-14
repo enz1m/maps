@@ -428,8 +428,9 @@ fn controls_and_credits_never_leave_the_window() {
         ] {
             let mut a = init(d, None);
             send(&mut a, Msg::Resize(size));
-            visible(&a, &["load", "osm"]);
+            visible(&a, &["load", "earth"]);
             london_map(&mut a);
+            seed_one(&mut a);
             visible(
                 &a,
                 &["plus", "minus", "pin", "layers", "recenter", "find", "osm"],
@@ -450,6 +451,7 @@ fn controls_and_credits_never_leave_the_window() {
             assert!(!a.shown() || a.themes.theme().motion.reduced_motion);
             visible(&a, &["plus", "minus", "find", "layers", "osm"]);
             click(&mut a, "plus");
+            seed_one(&mut a);
             assert_eq!(a.view.z, 17);
             assert!(a.chrome, "a pointer press must restore visible chrome");
             visible(&a, &["maps-overflow", "plus", "osm"]);
@@ -873,6 +875,7 @@ fn scroll_credits_activation_and_pause_at_minimum_size() {
         let mut a = init(dark, None);
         london_map(&mut a);
         a.view.size = app::MIN;
+        seed_one(&mut a);
         a.list = Some(data::List {
             query: Query::at(Kind::Stops, LONDON),
             items: (1..=21)
@@ -1070,7 +1073,7 @@ fn handoff_requires_review_before_any_tile_plan() {
     assert_eq!(a.view.center, old);
     assert!(a.request.is_none() && a.job.is_none() && !a.tiles.busy());
     assert_eq!((a.tiles.downloads, a.tiles.requested), (0, 0));
-    visible(&a, &["decline", "accept-pin", "osm"]);
+    visible(&a, &["decline", "accept-pin", "earth"]);
     click(&mut a, "accept-pin");
     assert!(a.opened && a.pending.is_none() && a.tiles.requested > 0);
     assert_eq!((a.view.center, a.z()), (public_pin(), 16));
@@ -1130,6 +1133,7 @@ fn handoff_cannot_reenable_paused_or_disabled_downloads() {
         london_map(&mut a);
         let _ = a.review(Some(public_pin()));
         send(&mut a, Msg::Resize(app::MIN));
+        seed_one(&mut a);
         visible(&a, &["decline", "accept-pin", "osm"]);
         click(&mut a, "accept-pin");
         assert_eq!((a.disabled, a.online), (no_tiles, no_tiles));
@@ -1259,6 +1263,7 @@ fn compact_shortcuts_scroll_and_restore_navigation() {
         let mut a = init(dark, None);
         london_map(&mut a);
         a.view.size = app::MIN;
+        seed_one(&mut a);
         send(&mut a, Msg::Key(Key::Named(Named::F1), false));
         assert_eq!(a.panel, Panel::Shortcuts);
         let mut ui =
@@ -1267,6 +1272,7 @@ fn compact_shortcuts_scroll_and_restore_navigation() {
         let sheet = probe(&mut ui, "place-sheet");
         assert!(sheet.is_overflowing_y() && !sheet.is_overflowing_x());
         let credit = ui.find(Id::new("osm")).unwrap().bounds();
+        let close = ui.find(Id::new("hide")).unwrap().bounds();
         let mut op: Box<dyn Operation> =
             enzui_core::focus::focus_and_reveal_id::<()>(Id::new("hide"));
         loop {
@@ -1281,6 +1287,7 @@ fn compact_shortcuts_scroll_and_restore_navigation() {
         ui.draw(&a.theme());
         assert!(probe(&mut ui, "place-sheet").translation.y > 0.);
         assert_eq!(ui.find(Id::new("osm")).unwrap().bounds(), credit);
+        assert_eq!(ui.find(Id::new("hide")).unwrap().bounds(), close);
         ui.tap_key(Named::Home);
         ui.draw(&a.theme());
         assert_eq!(probe(&mut ui, "place-sheet").translation.y, 0.);
@@ -1406,4 +1413,162 @@ fn native_persistence_tasks_flush_on_idle_and_immediate_close() {
     assert_eq!(b.z(), z);
     assert!(b.opened && !b.online);
     assert!(b.tiles.downloads == 0 && !b.tiles.busy());
+}
+
+fn seed_one(a: &mut Maps) {
+    let t = a.view.needed()[0];
+    a.tiles.qa_seed(
+        t,
+        iced::widget::image::Handle::from_rgba(256, 256, vec![240; 256 * 256 * 4]),
+    );
+}
+include!("sheet_gallery.rs");
+
+#[test]
+fn sheets_share_insets_and_the_corner_target() {
+    for (size, dark) in [
+        (app::MIN, false),
+        (app::MIN, true),
+        (app::SIZE, false),
+        (Size::new(955., 600.), true),
+    ] {
+        let mut a = init(dark, None);
+        a.view.size = size;
+        london_map(&mut a);
+        seed_one(&mut a);
+        mock_results(&mut a);
+        a.selected = Some(a.list.as_ref().unwrap().items[0].clone());
+        a.start = Some(LONDON);
+        for sheet in [
+            Panel::Find,
+            Panel::Layers,
+            Panel::Results,
+            Panel::Detail,
+            Panel::Route,
+            Panel::About,
+            Panel::Shortcuts,
+        ] {
+            a.panel = sheet;
+            let mut ui = iced_test::Simulator::with_size(Default::default(), size, view::root(&a));
+            let shell = ui.find(Id::new("sheet-shell")).unwrap().bounds();
+            let body = ui.find(Id::new("sheet-body")).unwrap().bounds();
+            let b = ui.find(Id::new("hide")).unwrap().bounds();
+            let x = shell.x + shell.width;
+            assert!(
+                ((body.x - shell.x) - (x - body.x - body.width)).abs() < 0.2,
+                "{sheet:?}"
+            );
+            assert_eq!(b.center(), Point::new(x - 18., shell.y + 18.));
+            assert!(b.width >= 30. && b.height >= 30. && b.y + b.height < body.y);
+            if sheet == Panel::Find {
+                for field in ["search-frame", "item-0"] {
+                    let rect = ui.find(Id::new(field)).unwrap().bounds();
+                    assert_eq!((rect.x, rect.width), (body.x, body.width));
+                }
+            }
+            assert!(shell.y + shell.height < ui.find(Id::new("osm")).unwrap().bounds().y);
+            ui.click(Id::new("hide")).unwrap();
+            let messages = ui.into_messages().collect::<Vec<_>>();
+            assert_eq!(
+                messages.iter().filter(|m| matches!(m, Msg::Hide)).count(),
+                1
+            );
+            for m in messages {
+                send(&mut a, m)
+            }
+            assert_eq!(a.panel, Panel::Map);
+        }
+    }
+}
+#[test]
+fn source_follows_coverage_not_download_permission() {
+    let mut a = init(false, None);
+    assert!(!credit::osm_visible(&a));
+    click(&mut a, "earth");
+    assert_eq!(a.panel, Panel::About);
+    click(&mut a, "hide");
+    seed_one(&mut a);
+    assert!(credit::osm_visible(&a)); // mixed with local overview
+    london_map(&mut a);
+    assert!(!credit::osm_visible(&a));
+    mock_results(&mut a);
+    assert!(credit::osm_visible(&a));
+    a.list = None;
+    seed_one(&mut a);
+    for step in [1, -2] {
+        a.view.zoom(step, a.view.middle());
+        assert!(
+            a.view
+                .needed()
+                .iter()
+                .all(|k| !a.tiles.images.contains_key(k))
+        );
+        assert!(credit::osm_visible(&a)); // parent crop, then child preview
+    }
+    send(&mut a, Msg::Pause);
+    click(&mut a, "osm");
+    assert!(a.panel == Panel::About && !a.online && !a.tiles.busy());
+    a.view.center.lon = 90.;
+    assert!(!credit::osm_visible(&a));
+}
+#[test]
+fn keyboard_close_and_text_link_activation() {
+    use iced::{
+        Event,
+        mouse::{Button, Event as Mouse},
+    };
+    for (id, key) in [
+        ("hide", Some(Named::Space)),
+        ("osm", Some(Named::Enter)),
+        ("osm", None),
+    ] {
+        let mut a = init(key.is_some(), None);
+        a.view.size = app::MIN;
+        london_map(&mut a);
+        seed_one(&mut a);
+        send(&mut a, Msg::Shortcuts);
+        let mut ui =
+            iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
+        ui.draw(&a.theme());
+        let bounds = ui.find(Id::new(id)).unwrap().bounds();
+        assert!(bounds.height >= 24.);
+        if let Some(key) = key {
+            let mut apply = |mut op: Box<dyn Operation>| loop {
+                ui.operate(&mut *op);
+                match op.finish() {
+                    Outcome::Chain(next) => op = next,
+                    _ => break,
+                }
+            };
+            apply(enzui_core::focus::focus_and_reveal_id::<()>(Id::new(
+                "hide",
+            )));
+            if id == "osm" {
+                apply(Box::new(enzui_core::focus::focus_next_wrapping::<()>()));
+            }
+            ui.tap_key(key);
+        } else {
+            ui.point_at(Point::new(bounds.center().x, bounds.y + 1.));
+            ui.simulate([
+                Event::Mouse(Mouse::ButtonPressed(Button::Left)),
+                Event::Mouse(Mouse::ButtonReleased(Button::Left)),
+            ]);
+        }
+        let m = ui.into_messages().collect::<Vec<_>>();
+        assert_eq!(
+            m.iter()
+                .filter(|m| match m {
+                    Msg::Hide => id == "hide",
+                    Msg::Source(true) => id == "osm",
+                    _ => false,
+                })
+                .count(),
+            1,
+            "{id} {key:?}"
+        );
+        assert!(
+            !m.iter()
+                .any(|m| matches!(m, Msg::Tap(_) | Msg::Zoom(..) | Msg::Pan(..)))
+        );
+    }
 }
