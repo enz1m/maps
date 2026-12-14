@@ -43,10 +43,10 @@
   <url type="homepage">https://github.com/enz1m/maps</url>
   <url type="bugtracker">https://github.com/enz1m/maps/issues</url>
   <screenshots>
-    <screenshot type="default"><caption>Place search in light mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/light.png</image></screenshot>
-    <screenshot><caption>Place search in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/dark.png</image></screenshot>
-    <screenshot><caption>Place search with a green accent</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/green.png</image></screenshot>
-    <screenshot><caption>Place search with a purple accent</caption><image>https://raw.githubusercontent.com/enz1m/maps/v0.5.0/docs/screenshots/purple.png</image></screenshot>
+    <screenshot type="default"><caption>Tower Bridge in light mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/light.png</image></screenshot>
+    <screenshot><caption>Tower Bridge in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/dark.png</image></screenshot>
+    <screenshot><caption>Eiffel Tower search results in light mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/green.png</image></screenshot>
+    <screenshot><caption>Eiffel Tower search results in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/purple.png</image></screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>

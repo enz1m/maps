@@ -2,9 +2,9 @@
 
 Search for public places, browse nearby services and check London transport, arrivals and journey options.
 
-<img src="docs/screenshots/london.png" width="300" alt="Central London with OpenStreetMap tiles"> <img src="docs/screenshots/dark.png" width="300" alt="Place search in dark mode">
+<img src="docs/screenshots/london.png" width="300" alt="Central London with OpenStreetMap tiles"> <img src="docs/screenshots/purple.png" width="300" alt="Eiffel Tower search results in dark mode">
 
-These two screenshots show the published v0.5.0 release, not the local changes below.
+These screenshots show Maps 0.5.1 with OpenStreetMap tiles and Photon search results.
 
 ## Install
 
