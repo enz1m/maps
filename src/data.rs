@@ -33,9 +33,9 @@ pub enum Kind {
     Journey,
 }
 impl Kind {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         use Kind::*;
-        match self {
+        crate::i18n::tr(match self {
             Search => "Search",
             Shops => "Shops",
             Food => "Food & drink",
@@ -47,7 +47,7 @@ impl Kind {
             Lines => "Tube status",
             Arrivals => "Arrivals",
             Journey => "Journeys",
-        }
+        })
     }
     pub fn icon(self) -> &'static str {
         use Kind::*;
@@ -190,6 +190,7 @@ pub struct Item {
     pub brief: String,
     pub detail: String,
     pub pos: Option<Coord>,
+    pub locality: bool,
     pub stop: Option<String>,
     pub legs: Vec<Leg>,
     pub expiry: Option<i64>,
@@ -197,7 +198,7 @@ pub struct Item {
 impl Item {
     pub fn pin(c: Coord) -> Self {
         Self {
-            name: "Dropped pin".into(),
+            name: crate::i18n::tr("Dropped pin"),
             brief: c.name(),
             pos: Some(c),
             ..Self::default()
@@ -254,7 +255,14 @@ fn osm(v: &V, q: &Query) -> Option<Item> {
         return None;
     }
     let c = xy(&v["geometry"]["coordinates"])?;
-    let cat = caption(&val(p, "osm_value", 60).unwrap_or_else(|| "Place".into()));
+    let raw = val(p, "osm_value", 60);
+    let cat = raw
+        .as_deref()
+        .map_or_else(|| crate::i18n::tr("Place"), caption);
+    let locality = q.kind == Kind::Search
+        && raw
+            .as_deref()
+            .is_some_and(|value| matches!(value, "city" | "town"));
     let name = val(p, "name", 130)
         .or_else(|| val(p, "street", 100))
         .unwrap_or_else(|| cat.clone());
@@ -290,6 +298,7 @@ fn osm(v: &V, q: &Query) -> Option<Item> {
         brief,
         detail,
         pos: Some(c),
+        locality,
         ..Item::default()
     })
 }
@@ -303,32 +312,38 @@ fn stop(v: &V, q: &Query) -> Option<Item> {
     if q.kind == Kind::Bikes {
         let props = v["additionalProperties"].as_array()?;
         let prop = |key: &str| props.iter().find(|p| p["key"] == key);
-        let count = |key: &str| {
-            prop(key)
-                .and_then(|p| p["value"].as_str()?.parse::<u16>().ok())
-                .map_or_else(|| "—".into(), |n| n.to_string())
-        };
         let unavailable = prop("Locked").is_some_and(|p| p["value"] == "true")
             || prop("Installed").is_some_and(|p| p["value"] == "false");
         let reported = prop("NbBikes")
             .and_then(|p| utc(p, "modified"))
-            .map(|t| format!(" · reported {} London", local(t)))
+            .map(|t| crate::i18n::with("maps-bikes-reported", &[("time", local(t).into())]))
             .unwrap_or_default();
+        let count_value = |key: &str| {
+            prop(key)
+                .and_then(|p| p["value"].as_str()?.parse::<u16>().ok())
+                .map(|value| value.to_string())
+        };
+        let count = |value: Option<String>| value.unwrap_or_else(|| "—".into());
+        let bikes = count_value("NbBikes");
+        let spaces = count_value("NbEmptyDocks");
+        let electric = count_value("NbEBikes");
         return Some(Item {
             name,
             brief: if unavailable {
-                "Station unavailable".into()
+                crate::i18n::tr("Station unavailable")
             } else {
-                format!(
-                    "{} bikes · {} spaces",
-                    count("NbBikes"),
-                    count("NbEmptyDocks")
+                crate::i18n::with(
+                    "maps-bikes-available",
+                    &[
+                        ("bikes", count(bikes).into()),
+                        ("spaces", count(spaces).into()),
+                    ],
                 )
             },
             detail: format!(
-                "{} · {} e-bikes{}",
+                "{} · {}{}",
                 metres(distance),
-                count("NbEBikes"),
+                crate::i18n::with("maps-ebikes-count", &[("count", count(electric).into())],),
                 reported
             ),
             pos: Some(c),
@@ -340,9 +355,9 @@ fn stop(v: &V, q: &Query) -> Option<Item> {
         return None;
     }
     let kind = if v["stopType"] == "NaptanMetroStation" {
-        "Tube"
+        crate::i18n::tr("Tube")
     } else {
-        "Bus"
+        crate::i18n::tr("Bus")
     };
     let lines = join(
         v["lines"]
@@ -357,10 +372,7 @@ fn stop(v: &V, q: &Query) -> Option<Item> {
         .unwrap_or_default();
     Some(Item {
         name,
-        brief: join(
-            [Some(kind.into()), Some(which), Some(metres(distance))],
-            " · ",
-        ),
+        brief: join([Some(kind), Some(which), Some(metres(distance))], " · "),
         detail: lines,
         pos: Some(c),
         stop: Some(code),
@@ -377,7 +389,7 @@ fn arrival(v: &V, q: &Query, at: i64) -> Option<Item> {
     }
     let s = val(v, "towards", 120)
         .or_else(|| val(v, "destinationName", 120))
-        .unwrap_or_else(|| "Destination unknown".into());
+        .unwrap_or_else(|| crate::i18n::tr("Destination unknown"));
     let l = val(v, "lineName", 50)?;
     Some(Item {
         name: format!("{}   {l}", local(t)),
@@ -451,19 +463,20 @@ fn trip(v: &V, q: &Query) -> Option<Item> {
         .map(|l| l.text.as_str())
         .collect::<Vec<_>>();
     let title = format!(
-        "{length} min  ·  {} → {}",
+        "{}  ·  {} → {}",
+        crate::i18n::count_with("maps-trip-minutes", length),
         timeofday(v, "startDateTime")?,
         timeofday(v, "arrivalDateTime")?
     );
     let brief = if names.is_empty() {
-        "Walk".into()
+        crate::i18n::tr("Walk")
     } else {
         names.join(" · ")
     };
     Some(Item {
         name: title,
         brief,
-        detail: "London local time · planned, not turn-by-turn".into(),
+        detail: crate::i18n::tr("London local time · planned, not turn-by-turn"),
         pos: Some(q.center),
         legs: route,
         ..Item::default()

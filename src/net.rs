@@ -37,8 +37,8 @@ pub enum Error {
     Cache,
 }
 impl Error {
-    pub fn message(self) -> &'static str {
-        match self {
+    pub fn message(self) -> String {
+        crate::i18n::tr(match self {
             Self::Network => "No connection. Try again when online.",
             Self::RateLimited => "Service limit reached. Please wait.",
             Self::Service => "Service unavailable. Try again later.",
@@ -47,7 +47,7 @@ impl Error {
             Self::Tool => "HTTPS requires curl at /usr/bin/curl.",
             Self::Cache => "Private tile cache unavailable or full.",
             Self::Cancelled => "Request cancelled.",
-        }
+        })
     }
 }
 pub fn available() -> bool {
@@ -219,10 +219,14 @@ impl<T: Send + 'static> Job<T> {
         let token = Arc::new(AtomicBool::new(false));
         let flag = token.clone();
         let (tx, rx) = mpsc::channel();
+        let worker_localizer =
+            enzui_core::localization::scoped().unwrap_or_else(crate::i18n::from_environment);
         let handle = thread::Builder::new()
             .name("maps-read".into())
             .spawn(move || {
-                let _ = tx.send(f(&flag));
+                worker_localizer.scope(|| {
+                    let _ = tx.send(f(&flag));
+                });
                 let _ = ping.send(());
             })
             .map_err(|_| Error::Tool)?;
@@ -1116,23 +1120,25 @@ pub struct Rate {
 impl Rate {
     // This isn't a provider entitlement. Keep demo lookups occasional even
     // when a user keeps switching categories. Cache hits never reach here.
-    pub fn lookup(&mut self, t: Instant, photon: bool) -> Result<(), &'static str> {
+    pub fn lookup(&mut self, t: Instant, photon: bool) -> Result<(), String> {
         if photon {
             self.occasional
                 .retain(|s| t.saturating_duration_since(*s) < Duration::from_secs(3600));
             if self.occasional.len() >= 24 {
-                return Err("Photon demo limit for this app. Try again in an hour.");
+                return Err(crate::i18n::tr(
+                    "Photon demo limit for this app. Try again in an hour.",
+                ));
             }
             if self
                 .occasional
                 .back()
                 .is_some_and(|prev| t.saturating_duration_since(*prev) < Duration::from_secs(5))
             {
-                return Err("Wait five seconds between place lookups.");
+                return Err(crate::i18n::tr("Wait five seconds between place lookups."));
             }
         }
         if !self.take(t) {
-            return Err("Please wait before the next lookup.");
+            return Err(crate::i18n::tr("Please wait before the next lookup."));
         }
         if photon {
             self.occasional.push_back(t);

@@ -5,6 +5,9 @@ mod data;
 mod deadline;
 mod geo;
 mod handoff;
+mod i18n;
+#[cfg(test)]
+mod i18n_tests;
 mod map;
 mod net;
 mod overview;
@@ -30,7 +33,10 @@ fn main() -> iced::Result {
     ) && incoming.is_none()
     {
         eprintln!(
-            "Expected one plain geo:latitude,longitude link. No files, parameters or search terms."
+            "{}",
+            i18n::tr(
+                "Expected one plain geo:latitude,longitude link. No files, parameters or search terms."
+            )
         );
         std::process::exit(2)
     }
@@ -46,30 +52,36 @@ fn main() -> iced::Result {
             }
             "--check" => {
                 if !net::available() || jiff::tz::TimeZone::get("Europe/London").is_err() {
-                    eprintln!("Check curl HTTPS support and timezone data.");
+                    eprintln!(
+                        "{}",
+                        i18n::tr("Check curl HTTPS support and timezone data.")
+                    );
                     std::process::exit(1)
                 }
-                println!(
-                    "Maps {} · HTTPS and timezone support ready · no requests made",
-                    env!("CARGO_PKG_VERSION")
-                );
+                println!("{}", i18n::cli_ready(env!("CARGO_PKG_VERSION")));
                 return Ok(());
             }
             "-h" | "--help" => {
                 println!(
-                    "Usage: enz-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]"
+                    "{}",
+                    i18n::tr(
+                        "Usage: enz-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]"
+                    )
                 );
                 return Ok(());
             }
             _ => {
-                eprintln!("Unknown option. Use enz-maps --help.");
+                eprintln!("{}", i18n::tr("Unknown option. Use enz-maps --help."));
                 std::process::exit(2)
             }
         }
     }
     // A forwarded Open carries URIs, not flags. Never drop a no-tiles restriction.
     if disabled && incoming.is_some() {
-        eprintln!("Start Maps with --no-tiles first, then open the link in that session.");
+        eprintln!(
+            "{}",
+            i18n::tr("Start Maps with --no-tiles first, then open the link in that session.")
+        );
         std::process::exit(2)
     }
     let owner = match SingleInstance::start_with_intent(APP_ID, &launch.intent) {
@@ -80,7 +92,10 @@ fn main() -> iced::Result {
     if !(has("WAYLAND_DISPLAY") || has("WAYLAND_SOCKET") || cfg!(feature = "x11") && has("DISPLAY"))
     {
         eprintln!(
-            "Maps needs a graphical session. Use enz-maps --check for a headless self-check."
+            "{}",
+            i18n::tr(
+                "Maps needs a graphical session. Use enz-maps --check for a headless self-check."
+            )
         );
         std::process::exit(1)
     }
@@ -91,7 +106,7 @@ fn main() -> iced::Result {
         exit_on_close_request: false,
         ..id.window_settings(ShellLayout::FloatingTitlebar)
     });
-    enzui_widgets::app_setup::run(
+    enzui_widgets::app_setup::run_with_services(
         iced::application(
             move || {
                 let instance = owner
@@ -106,9 +121,10 @@ fn main() -> iced::Result {
             app::Maps::update,
             view::root,
         )
-        .title("Maps")
+        .title(|_: &app::Maps| i18n::tr("Maps"))
         .theme(app::Maps::theme)
         .subscription(app::Maps::subscription)
         .window(window),
+        enzui_widgets::app_setup::AppServices::default().localizer(i18n::from_environment()),
     )
 }

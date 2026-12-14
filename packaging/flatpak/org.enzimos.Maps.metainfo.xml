@@ -5,7 +5,39 @@
   <project_license>MIT</project_license>
   <name>Maps</name>
   <summary>Explore places and London transport</summary>
-  <description><p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p><p>Opening a map sends visible tile coordinates to OpenStreetMap. Search sends public place names and nearby requests send a rounded map center to Photon. London transport queries send the chosen stops or rounded journey points to TfL. Providers also see your IP address.</p></description>
+  <summary xml:lang="ar">استكشاف الأماكن ووسائل النقل العام في لندن</summary>
+  <summary xml:lang="de">Orte und den Nahverkehr in London erkunden</summary>
+  <summary xml:lang="es">Explora lugares y el transporte de Londres</summary>
+  <summary xml:lang="fr">Explorez des lieux et les transports de Londres</summary>
+  <summary xml:lang="hu">Fedezze fel a helyeket és London közlekedését</summary>
+  <summary xml:lang="it">Esplora luoghi e trasporti di Londra</summary>
+  <summary xml:lang="nl">Verken plaatsen en het openbaar vervoer van Londen</summary>
+  <summary xml:lang="pl">Odkrywaj miejsca i transport publiczny Londynu</summary>
+  <summary xml:lang="pt-BR">Explore lugares e o transporte de Londres</summary>
+  <summary xml:lang="sv">Utforska platser och Londons kollektivtrafik</summary>
+  <description>
+        <p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p><p>Opening a map sends visible tile coordinates to OpenStreetMap. Search sends public place names and nearby requests send a rounded map center to Photon. London transport queries send the chosen stops or rounded journey points to TfL. Providers also see your IP address.</p>
+      <p xml:lang="ar">ابحث عن أماكن عامة وتصفح الخدمات القريبة وتحقق من وسائل النقل العام والوصول وخيارات الرحلات في لندن.</p>
+      <p xml:lang="ar">عند فتح الخريطة تُرسل إحداثيات المربعات المرئية إلى OpenStreetMap. يرسل البحث أسماء الأماكن العامة، وترسل طلبات الأماكن القريبة مركز الخريطة المُقرَّب إلى Photon. ترسل استعلامات النقل في لندن المواقف المختارة أو نقاط الرحلة المُقرَّبة إلى TfL. تطلع الجهات المزودة أيضًا على عنوان IP الخاص بك.</p>
+      <p xml:lang="de">Suche nach öffentlichen Orten, entdecke Dienste in der Nähe und prüfe Nahverkehr, Ankünfte und Verbindungen in London.</p>
+      <p xml:lang="de">Beim Öffnen einer Karte werden die sichtbaren Kachelkoordinaten an OpenStreetMap gesendet. Die Suche sendet Namen öffentlicher Orte und Anfragen in der Nähe senden einen gerundeten Kartenmittelpunkt an Photon. Nahverkehrsanfragen für London senden die gewählten Haltestellen oder gerundeten Routenpunkte an TfL. Die Anbieter sehen außerdem deine IP-Adresse.</p>
+      <p xml:lang="es">Busca lugares públicos, descubre servicios cercanos y consulta el transporte, las llegadas y las opciones de trayecto de Londres.</p>
+      <p xml:lang="es">Al abrir un mapa se envían las coordenadas de los mosaicos visibles a OpenStreetMap. La búsqueda envía nombres de lugares públicos y las solicitudes de lugares cercanos envían un centro de mapa redondeado a Photon. Las consultas de transporte de Londres envían las paradas elegidas o puntos de trayecto redondeados a TfL. Los proveedores también ven tu dirección IP.</p>
+      <p xml:lang="fr">Recherchez des lieux publics, découvrez des services à proximité et consultez les transports, les arrivées et les itinéraires de Londres.</p>
+      <p xml:lang="fr">L’ouverture d’une carte envoie les coordonnées des tuiles visibles à OpenStreetMap. La recherche envoie des noms de lieux publics et les requêtes à proximité envoient un centre de carte arrondi à Photon. Les requêtes de transports de Londres envoient les arrêts choisis ou les points d’itinéraire arrondis à TfL. Les fournisseurs voient également votre adresse IP.</p>
+      <p xml:lang="hu">Kereshessen nyilvános helyeket, böngéssze a közeli szolgáltatásokat, és ellenőrizze London közlekedését, érkezéseit és útválasztékait.</p>
+      <p xml:lang="hu">A térkép megnyitásakor a látható csempekoordinátákat elküldi az OpenStreetMapnek. A keresés nyilvános helyneveket, a közeli kérések pedig a térkép kerekített középpontját küldik a Photonnak. A londoni közlekedési lekérdezések a kiválasztott megállókat vagy a kerekített útvonalpontokat küldik a TfL-nek. A szolgáltatók az IP-címét is látják.</p>
+      <p xml:lang="it">Cerca luoghi pubblici, scopri servizi nelle vicinanze e consulta trasporti, arrivi e opzioni di itinerario di Londra.</p>
+      <p xml:lang="it">L’apertura di una mappa invia le coordinate dei riquadri visibili a OpenStreetMap. La ricerca invia nomi di luoghi pubblici e le richieste nelle vicinanze inviano il centro arrotondato della mappa a Photon. Le richieste sui trasporti di Londra inviano le fermate scelte o i punti arrotondati dell’itinerario a TfL. I fornitori vedono anche il tuo indirizzo IP.</p>
+      <p xml:lang="nl">Zoek openbare plaatsen, verken voorzieningen in de buurt en bekijk het openbaar vervoer, aankomsten en reismogelijkheden van Londen.</p>
+      <p xml:lang="nl">Bij het openen van een kaart worden de coördinaten van zichtbare tegels naar OpenStreetMap gestuurd. Zoekopdrachten sturen namen van openbare plaatsen en verzoeken voor de omgeving sturen een afgerond kaartmiddelpunt naar Photon. Londense ov-verzoeken sturen de gekozen haltes of afgeronde routepunten naar TfL. De aanbieders zien ook je IP-adres.</p>
+      <p xml:lang="pl">Wyszukuj miejsca publiczne, przeglądaj pobliskie usługi oraz sprawdzaj londyński transport, przyjazdy i możliwe trasy.</p>
+      <p xml:lang="pl">Otwarcie mapy wysyła współrzędne widocznych kafelków do OpenStreetMap. Wyszukiwanie wysyła nazwy miejsc publicznych, a zapytania o pobliskie miejsca wysyłają zaokrąglony środek mapy do Photon. Zapytania o londyński transport wysyłają wybrane przystanki lub zaokrąglone punkty trasy do TfL. Dostawcy widzą również Twój adres IP.</p>
+      <p xml:lang="pt-BR">Pesquise lugares públicos, descubra serviços próximos e consulte transporte, chegadas e opções de trajeto em Londres.</p>
+      <p xml:lang="pt-BR">Ao abrir um mapa, as coordenadas dos blocos visíveis são enviadas ao OpenStreetMap. A pesquisa envia nomes de lugares públicos e as solicitações de lugares próximos enviam um centro de mapa arredondado ao Photon. As consultas de transporte de Londres enviam as paradas escolhidas ou pontos de trajeto arredondados à TfL. Os provedores também veem seu endereço IP.</p>
+      <p xml:lang="sv">Sök efter offentliga platser, utforska närliggande tjänster och kontrollera Londons kollektivtrafik, ankomster och resealternativ.</p>
+      <p xml:lang="sv">När en karta öppnas skickas koordinaterna för synliga kartutor till OpenStreetMap. Sökningar skickar namn på offentliga platser och förfrågningar om närheten skickar en avrundad kartmittpunkt till Photon. Frågor om Londons kollektivtrafik skickar valda hållplatser eller avrundade resepunkter till TfL. Leverantörerna ser även din IP-adress.</p>
+  </description>
   <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
   <launchable type="desktop-id">org.enzimos.Maps.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/maps</url>

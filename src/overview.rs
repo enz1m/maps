@@ -182,14 +182,14 @@ pub fn draw(frame: &mut Frame, v: View, dark: bool, labels: bool) {
     };
     if v.z <= 2 {
         for (lat, lon, s) in [
-            (45., -105., "North America"),
-            (-16., -58., "South America"),
-            (5., 19., "Africa"),
-            (53., 16., "Europe"),
-            (47., 91., "Asia"),
-            (-26., 134., "Australia"),
+            (45., -105., crate::i18n::tr("North America")),
+            (-16., -58., crate::i18n::tr("South America")),
+            (5., 19., crate::i18n::tr("Africa")),
+            (53., 16., crate::i18n::tr("Europe")),
+            (47., 91., crate::i18n::tr("Asia")),
+            (-26., 134., crate::i18n::tr("Australia")),
         ] {
-            label(Coord { lat, lon }, s, 12.)
+            label(Coord { lat, lon }, &s, 12.)
         }
     } else {
         for z in 2..=v.z.min(7) {

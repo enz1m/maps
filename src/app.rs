@@ -83,7 +83,7 @@ pub struct Maps {
     pub reduced: bool,
     pub panel: Panel,
     pub query: String,
-    pub notice: Option<&'static str>,
+    pub notice: Option<String>,
     pub online: bool,
     pub disabled: bool,
     pub opened: bool,
@@ -329,14 +329,14 @@ impl Maps {
         }
         self.stop();
         if !self.online {
-            self.notice = Some("Requests paused. Resume from the menu.");
+            self.notice = Some(crate::i18n::tr("Requests paused. Resume from the menu."));
             return;
         }
         let Some(url) = q.url() else {
             self.notice = Some(match q.kind {
-                Kind::Search => "Enter a public place using 2–96 characters.",
-                Kind::Journey => "Choose two London points 40 m to 60 km apart.",
-                _ => "Choose a place within London.",
+                Kind::Search => crate::i18n::tr("Enter a public place using 2–96 characters."),
+                Kind::Journey => crate::i18n::tr("Choose two London points 40 m to 60 km apart."),
+                _ => crate::i18n::tr("Choose a place within London."),
             });
             return;
         };
@@ -574,11 +574,15 @@ impl Maps {
                     return task;
                 };
                 if p.expiry.is_some_and(|t| t <= self.at) {
-                    self.notice = Some("This entry has expired. Refresh the layer.");
+                    self.notice = Some(crate::i18n::tr(
+                        "This entry has expired. Refresh the layer.",
+                    ));
                     return task;
                 }
                 if matches!(k, Kind::Journey | Kind::Arrivals) && l.expired(self.at) {
-                    self.notice = Some("This response is old. Request a fresh one.");
+                    self.notice = Some(crate::i18n::tr(
+                        "This response is old. Request a fresh one.",
+                    ));
                     return task;
                 }
                 if k == Kind::Search {
@@ -601,8 +605,9 @@ impl Maps {
                         self.sync()
                     }
                 } else if let Some(c) = p.pos
-                    && self.view.screen(c).distance(self.view.middle())
-                        > self.view.size.width.min(self.view.size.height) * 0.30
+                    && (p.locality
+                        || self.view.screen(c).distance(self.view.middle())
+                            > self.view.size.width.min(self.view.size.height) * 0.30)
                 {
                     self.view.center = c;
                     self.sync()

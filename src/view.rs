@@ -3,6 +3,7 @@ use crate::{
     app::{Maps, Msg, Panel},
     data::{Kind, local},
     geo::{MAX_Z, MIN_Z},
+    i18n::{self, tr},
     map::Map,
 };
 use enzui_widgets::{
@@ -83,7 +84,14 @@ fn surface<'a>(content: impl Into<El<'a>>, pad: u16, r: f32) -> El<'a> {
         })
         .into()
 }
-fn icon<'a>(glyph: &'static str, label: &str, id: &'static str, m: Msg, enabled: bool) -> El<'a> {
+fn icon<'a>(
+    glyph: &'static str,
+    label: impl Into<String>,
+    id: &'static str,
+    m: Msg,
+    enabled: bool,
+) -> El<'a> {
+    let label = label.into();
     enz_toolbar_icon(glyph, m)
         .aria_label(label.to_owned())
         .tooltip(label.to_owned())
@@ -105,7 +113,7 @@ pub fn root(a: &Maps) -> El<'_> {
         .titlebar(move || {
             if a.pending.is_some() || a.restoring {
                 return enz_title_bar()
-                    .title("Maps")
+                    .title(tr("Maps"))
                     .id("maps-titlebar")
                     .into_element();
             }
@@ -114,7 +122,7 @@ pub fn root(a: &Maps) -> El<'_> {
                 items.push(ActionItem::icon(
                     "maps.search",
                     "search",
-                    "Find a place",
+                    tr("Find a place"),
                     Msg::Find,
                 ))
             }
@@ -122,7 +130,7 @@ pub fn root(a: &Maps) -> El<'_> {
                 items.push(ActionItem::icon(
                     "maps.layers",
                     "layers",
-                    "Explore layers",
+                    tr("Explore layers"),
                     Msg::Layers,
                 ))
             }
@@ -130,9 +138,9 @@ pub fn root(a: &Maps) -> El<'_> {
                 "maps.full",
                 "maximize",
                 if a.fullscreen {
-                    "Leave fullscreen"
+                    tr("Leave fullscreen")
                 } else {
-                    "Fullscreen"
+                    tr("Fullscreen")
                 },
                 Msg::Fullscreen,
             ));
@@ -140,34 +148,34 @@ pub fn root(a: &Maps) -> El<'_> {
                 items.push(ActionItem::icon(
                     "maps.tile-toggle",
                     "map",
-                    "Stop map downloads",
+                    tr("Stop map downloads"),
                     Msg::Tiles(false),
                 ))
             }
             items.push(ActionItem::icon(
                 "maps.keys",
                 "keyboard",
-                "Keyboard shortcuts",
+                tr("Keyboard shortcuts"),
                 Msg::Shortcuts,
             ));
             items.push(ActionItem::icon(
                 "maps.pause",
                 if a.online { "pause" } else { "play" },
                 if a.online {
-                    "Pause requests"
+                    tr("Pause requests")
                 } else {
-                    "Resume requests"
+                    tr("Resume requests")
                 },
                 Msg::Pause,
             ));
             items.push(ActionItem::icon(
                 "maps.about",
                 "info",
-                "Map sources",
+                tr("Map sources"),
                 Msg::About,
             ));
             enz_title_bar()
-                .title("Maps")
+                .title(tr("Maps"))
                 .actions(items, Msg::Menu)
                 .action_inline_limit(if a.panel == Panel::Map {
                     1
@@ -228,24 +236,28 @@ fn body(a: &Maps) -> El<'_> {
         let online = a.online && !a.disabled;
         let (action, details) = if online {
             (
-                "Open & load tiles",
-                "Only open public places. This sends the visible area to OpenStreetMap and keeps map downloads enabled.",
+                tr("Open & load tiles"),
+                tr(
+                    "Only open public places. This sends the visible area to OpenStreetMap and keeps map downloads enabled.",
+                ),
             )
         } else {
             (
-                "Open offline",
-                "Network tiles are off. Opening this pin won't send a request or resume downloads.",
+                tr("Open offline"),
+                tr(
+                    "Network tiles are off. Opening this pin won't send a request or resume downloads.",
+                ),
             )
         };
         let buttons = row![
-            btn("Cancel", "decline", Msg::Decide(pin.id, false), false),
+            btn(tr("Cancel"), "decline", Msg::Decide(pin.id, false), false),
             Space::new().width(Fill),
             btn(action, "accept-pin", Msg::Decide(pin.id, true), true)
         ]
         .align_y(Alignment::Center)
         .spacing(4);
         let content = column![
-            title("Open this pin?", 19.),
+            title(tr("Open this pin?"), 19.),
             text(pin.point.name()).size(16),
             sub(details),
             buttons
@@ -275,10 +287,16 @@ fn body(a: &Maps) -> El<'_> {
         let controls = column![
             surface(
                 column![
-                    icon("plus", "Zoom in", "plus", Msg::Zoom(1, None), a.z() < MAX_Z),
+                    icon(
+                        "plus",
+                        tr("Zoom in"),
+                        "plus",
+                        Msg::Zoom(1, None),
+                        a.z() < MAX_Z
+                    ),
                     icon(
                         "minus",
-                        "Zoom out",
+                        tr("Zoom out"),
                         "minus",
                         Msg::Zoom(-1, None),
                         a.z() > MIN_Z
@@ -291,7 +309,7 @@ fn body(a: &Maps) -> El<'_> {
             surface(
                 icon(
                     "locate-fixed",
-                    "Return to searched place",
+                    tr("Return to searched place"),
                     "recenter",
                     Msg::Recenter,
                     a.anchor.is_some()
@@ -300,7 +318,7 @@ fn body(a: &Maps) -> El<'_> {
                 18.
             ),
             surface(
-                icon("map-pin", "Drop a pin at center", "pin", Msg::Pin, true),
+                icon("map-pin", tr("Drop a pin at center"), "pin", Msg::Pin, true),
                 2,
                 18.
             )
@@ -314,12 +332,12 @@ fn body(a: &Maps) -> El<'_> {
         );
         let mut quick = row![
             surface(
-                icon("search", "Find a place", "find", Msg::Find, true),
+                icon("search", tr("Find a place"), "find", Msg::Find, true),
                 2,
                 18.
             ),
             surface(
-                icon("layers", "Places & layers", "layers", Msg::Layers, true),
+                icon("layers", tr("Places & layers"), "layers", Msg::Layers, true),
                 2,
                 18.
             )
@@ -328,14 +346,20 @@ fn body(a: &Maps) -> El<'_> {
         .align_y(Alignment::Center);
         if let Some(list) = &a.list {
             let s = if list.expired(a.at) {
-                "Older results".to_string()
+                tr("Older results")
             } else {
-                format!("{}  ·  {}", list.query.kind.label(), list.items.len())
+                i18n::with(
+                    "maps-results-count",
+                    &[
+                        ("kind", list.query.kind.label().into()),
+                        ("count", list.items.len().into()),
+                    ],
+                )
             };
             quick = quick.push(surface(btn(s, "results", Msg::Results, false), 3, 17.))
         } else if a.start.is_some() {
             quick = quick.push(surface(
-                btn("Clear start", "clear-start", Msg::ClearStart, false),
+                btn(tr("Clear start"), "clear-start", Msg::ClearStart, false),
                 3,
                 17.,
             ))
@@ -346,14 +370,19 @@ fn body(a: &Maps) -> El<'_> {
                 .padding(Padding::from(12).bottom(if a.tfl() { 68. } else { 48. })),
         );
         let status: Option<El> = if !a.online {
-            Some(btn("Requests paused · Resume", "resume", Msg::Pause, false))
+            Some(btn(
+                tr("Requests paused · Resume"),
+                "resume",
+                Msg::Pause,
+                false,
+            ))
         } else if a.disabled {
-            Some(sub("Map downloads disabled"))
+            Some(sub(tr("Map downloads disabled")))
         } else if !a.opened {
             Some(
                 column![
-                    btn("Load OSM tiles", "load", Msg::Tiles(true), false),
-                    sub("Sends visible area · remembers choice")
+                    btn(tr("Load OSM tiles"), "load", Msg::Tiles(true), false),
+                    sub(tr("Sends visible area · remembers choice"))
                 ]
                 .spacing(2)
                 .into(),
@@ -362,19 +391,21 @@ fn body(a: &Maps) -> El<'_> {
             Some(
                 column![
                     sub(e.message()),
-                    btn("Retry map", "retry", Msg::Retry, false)
+                    btn(tr("Retry map"), "retry", Msg::Retry, false)
                 ]
                 .spacing(3)
                 .into(),
             )
         } else if a.tiles.busy() {
-            Some(sub(format!(
-                "Drawing map  ·  {} / {}",
-                a.tiles.images.len(),
-                a.tiles.requested
+            Some(sub(i18n::with(
+                "maps-drawing-progress",
+                &[
+                    ("loaded", a.tiles.images.len().into()),
+                    ("requested", a.tiles.requested.into()),
+                ],
             )))
         } else if a.start.is_some() && a.list.is_none() {
-            Some(sub("Choose a London destination"))
+            Some(sub(tr("Choose a London destination")))
         } else {
             None
         };
@@ -419,22 +450,25 @@ fn body(a: &Maps) -> El<'_> {
 }
 fn header(a: &Maps, gutter: f32) -> El<'_> {
     let header = match a.panel {
-        Panel::Find => "Find a place",
-        Panel::Layers => "Explore this area",
-        Panel::Results => a.list.as_ref().map_or("Results", |l| l.query.kind.label()),
+        Panel::Find => tr("Find a place"),
+        Panel::Layers => tr("Explore this area"),
+        Panel::Results => a
+            .list
+            .as_ref()
+            .map_or(tr("Results"), |l| l.query.kind.label()),
         Panel::Detail => {
             if a.selected.as_ref().is_some_and(|p| !p.legs.is_empty()) {
-                "Journey details"
+                tr("Journey details")
             } else if a.selected.as_ref().is_some_and(|p| p.pos.is_none()) {
-                "Details"
+                tr("Details")
             } else {
-                "Place details"
+                tr("Place details")
             }
         }
-        Panel::Route => "Plan a trip",
-        Panel::About => "Map sources",
-        Panel::Shortcuts => "Keyboard shortcuts",
-        _ => "Maps",
+        Panel::Route => tr("Plan a trip"),
+        Panel::About => tr("Map sources"),
+        Panel::Shortcuts => tr("Keyboard shortcuts"),
+        _ => tr("Maps"),
     };
 
     let back = (a.panel == Panel::Detail && a.list.is_some())
@@ -443,8 +477,8 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
     if back {
         top = top.push(
             enz_toolbar_icon("chevron-left", Msg::Back)
-                .aria_label("Back")
-                .tooltip("Back")
+                .aria_label(tr("Back"))
+                .tooltip(tr("Back"))
                 .size(30., 16.)
                 .hover_fill_inset(2.)
                 .id(Id::new("back"))
@@ -452,8 +486,11 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
         );
     }
     let close = enz_toolbar_icon("x", Msg::Hide)
-        .aria_label(format!("Close {header}"))
-        .tooltip("Close")
+        .aria_label(i18n::with(
+            "maps-close-header",
+            &[("header", header.clone().into())],
+        ))
+        .tooltip(tr("Close"))
         .size(30., 16.)
         .hover_fill_inset(2.)
         .id(Id::new("hide"))
@@ -467,7 +504,7 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
 }
 fn sheet(a: &Maps) -> El<'_> {
     let mut all = column![].spacing(9).width(Fill);
-    if let Some(msg) = a.notice {
+    if let Some(msg) = &a.notice {
         all = all.push(sub(msg))
     }
     if a.request.is_none()
@@ -481,9 +518,9 @@ fn sheet(a: &Maps) -> El<'_> {
                 .as_ref()
                 .is_some_and(|l| l.query.kind == Kind::Journey)
             {
-                "Request this trip again"
+                tr("Request this trip again")
             } else {
-                "Refresh TfL results"
+                tr("Refresh TfL results")
             },
             "reload",
             Msg::Reload,
@@ -493,9 +530,9 @@ fn sheet(a: &Maps) -> El<'_> {
     if a.request.is_some() && a.panel != Panel::Find {
         all = all.push(
             row![
-                sub("Checking the source…"),
+                sub(tr("Checking the source…")),
                 Space::new().width(Fill),
-                btn("Cancel", "cancel", Msg::Cancel, false)
+                btn(tr("Cancel"), "cancel", Msg::Cancel, false)
             ]
             .align_y(Alignment::Center),
         )
@@ -504,31 +541,32 @@ fn sheet(a: &Maps) -> El<'_> {
         Panel::Find => {
             let action = if a.request.is_some() {
                 enz_toolbar_icon("x", Msg::Cancel)
-                    .label("Cancel place search")
+                    .label(tr("Cancel place search"))
                     .id(Id::new("cancel"))
             } else {
                 enz_toolbar_icon("search", Msg::Submit)
-                    .label("Search for this public place")
+                    .label(tr("Search for this public place"))
                     .id(Id::new("submit"))
             }
             .size(30., 16.)
             .hover_fill_inset(2.)
             .into_element();
-            let field = enz_text_field_owned("", "City or landmark", a.query.clone(), Msg::Query)
-                .on_submit(if a.request.is_some() {
-                    Msg::Cancel
-                } else {
-                    Msg::Submit
-                })
-                .id(Id::new("query"))
-                .aria_label("Public place name")
-                .size(TextFieldSize::Lg)
-                .padding_x(7.)
-                .trailing(action)
-                .into_element();
+            let field =
+                enz_text_field_owned("", tr("City or landmark"), a.query.clone(), Msg::Query)
+                    .on_submit(if a.request.is_some() {
+                        Msg::Cancel
+                    } else {
+                        Msg::Submit
+                    })
+                    .id(Id::new("query"))
+                    .aria_label(tr("Public place name"))
+                    .size(TextFieldSize::Lg)
+                    .padding_x(7.)
+                    .trailing(action)
+                    .into_element();
             all = all.push(container(field).width(Fill).id(Id::new("search-frame")));
             if a.request.is_some() {
-                all = all.push(sub("Looking up places…"))
+                all = all.push(sub(tr("Looking up places…")))
             } else if a
                 .list
                 .as_ref()
@@ -536,11 +574,11 @@ fn sheet(a: &Maps) -> El<'_> {
             {
                 all = all.push(results(a))
             } else {
-                all=all.push(sub("Search public places with Photon. Selecting a result keeps your zoom and tile settings."))
+                all=all.push(sub(tr("Search public places with Photon. Selecting a result keeps your zoom and tile settings.")))
             }
         }
         Panel::Layers => {
-            all=all.push(sub("Nearby uses the map center, rounded to three decimals. Pick a category to request results from Photon."));
+            all=all.push(sub(tr("Nearby uses the map center, rounded to three decimals. Pick a category to request results from Photon.")));
             let cell = |kind: Kind, id: &'static str| {
                 container(
                     enz_button(kind.label(), Msg::Layer(kind))
@@ -566,10 +604,10 @@ fn sheet(a: &Maps) -> El<'_> {
             if a.view.center.london() {
                 all = all
                     .push(rule::horizontal(1))
-                    .push(title("London only · TfL", 14.))
-                    .push(sub(
+                    .push(title(tr("London only · TfL"), 14.))
+                    .push(sub(tr(
                         "Stops and cycle docks near the rounded center. Tube status covers London.",
-                    ));
+                    )));
                 for (k, id) in [
                     (Kind::Stops, "stops"),
                     (Kind::Bikes, "bikes"),
@@ -602,46 +640,73 @@ fn sheet(a: &Maps) -> El<'_> {
                 }
                 if !p.legs.is_empty() {
                     for (i, l) in p.legs.iter().enumerate() {
-                        all = all.push(sub(format!("{}. {}", i + 1, l.text)))
+                        all = all.push(sub(i18n::with(
+                            "maps-leg-number",
+                            &[
+                                ("number", (i + 1).into()),
+                                ("instruction", l.text.clone().into()),
+                            ],
+                        )))
                     }
                 }
                 if let Some(c) = p.pos.filter(|p| p.london()).filter(|_| p.legs.is_empty()) {
                     let mut ops = row![].spacing(4);
                     if p.stop.is_some() {
-                        ops = ops.push(btn("Arrivals", "arrivals", Msg::Arrivals, true))
+                        ops = ops.push(btn(tr("Arrivals"), "arrivals", Msg::Arrivals, true))
                     }
                     if a.start.is_some_and(|s| s.distance(c) > 40.) {
-                        ops = ops.push(btn("Route here", "route", Msg::End, true))
+                        ops = ops.push(btn(tr("Route here"), "route", Msg::End, true))
                     } else {
-                        ops = ops.push(btn("Set as start", "start", Msg::SetStart, false))
+                        ops = ops.push(btn(tr("Set as start"), "start", Msg::SetStart, false))
                     }
                     all = all.push(ops);
                 }
                 if a.tfl()
                     && let Some(l) = &a.list
                 {
-                    all = all.push(sub(format!(
-                        "TfL · checked {} London{}",
-                        local(l.at),
-                        if l.expired(a.at) { " · old data" } else { "" }
+                    all = all.push(sub(i18n::with(
+                        "maps-tfl-checked-detail",
+                        &[
+                            ("time", local(l.at).into()),
+                            (
+                                "age",
+                                if l.expired(a.at) {
+                                    tr("· old data")
+                                } else {
+                                    String::new()
+                                }
+                                .into(),
+                            ),
+                        ],
                     )))
                 }
             }
         }
         Panel::Route => {
             if let (Some(from), Some(to)) = (a.start, a.selected.as_ref().and_then(|p| p.pos)) {
-                all=all.push(title("London · Bus, Tube or walking",15.)).push(sub(format!("TfL will receive the two map points below, rounded to four decimals. Do not use private locations.\n\nFrom  {:.4}, {:.4}\nTo      {:.4}, {:.4}",from.lat,from.lon,to.lat,to.lon))).push(btn("Check journeys","plan",Msg::Plan,true))
+                all = all
+                    .push(title(tr("London · Bus, Tube or walking"), 15.))
+                    .push(sub(i18n::with(
+                        "maps-route-privacy-coordinates",
+                        &[
+                            ("from_lat", format!("{:.4}", from.lat).into()),
+                            ("from_lon", format!("{:.4}", from.lon).into()),
+                            ("to_lat", format!("{:.4}", to.lat).into()),
+                            ("to_lon", format!("{:.4}", to.lon).into()),
+                        ],
+                    )))
+                    .push(btn(tr("Check journeys"), "plan", Msg::Plan, true))
             }
         }
         Panel::About => {
-            all=all.push(title("Places & public transport",14.)).push(sub("Tiles and Photon: © OpenStreetMap contributors, ODbL.\nopenstreetmap.org/copyright"))
- .push(sub("No automatic GPS or IP location. Search and layers run only when requested. Photon is a shared demo for occasional use. 25 MiB private tile cache. Reuse: up to 7 days. Older files may remain for revalidation. Maps saves your last center, zoom and request preferences on this computer. Offline overview: Natural Earth 1:110m (public domain). Country borders are approximate and may be disputed."))
- .push(sub("London: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019]."))
- .push(sub("Nearby lists are samples. TfL times are local to London. Status, arrivals, cycle counts and journeys are snapshots, not live navigation."))
- .push(if a.online {btn("TfL licence terms","terms",Msg::Source(false),false)}else{sub("tfl.gov.uk/corporate/terms-and-conditions/transport-data-service")}).push(rule::horizontal(1))
- .push(btn("Keyboard shortcuts","keys",Msg::Shortcuts,false));
+            all=all.push(title(tr("Places & public transport"),14.)).push(sub(tr("Tiles and Photon: © OpenStreetMap contributors, ODbL.\nopenstreetmap.org/copyright")))
+ .push(sub(tr("No automatic GPS or IP location. Search and layers run only when requested. Photon is a shared demo for occasional use. 25 MiB private tile cache. Reuse: up to 7 days. Older files may remain for revalidation. Maps saves your last center, zoom and request preferences on this computer. Offline overview: Natural Earth 1:110m (public domain). Country borders are approximate and may be disputed.")))
+ .push(sub(tr("London: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016. Geomni UK Map data © and database rights [2019].")))
+ .push(sub(tr("Nearby lists are samples. TfL times are local to London. Status, arrivals, cycle counts and journeys are snapshots, not live navigation.")))
+ .push(if a.online {btn(tr("TfL licence terms"),"terms",Msg::Source(false),false)}else{sub("tfl.gov.uk/corporate/terms-and-conditions/transport-data-service")}).push(rule::horizontal(1))
+ .push(btn(tr("Keyboard shortcuts"),"keys",Msg::Shortcuts,false));
             if a.journal.failed {
-                all = all.push(sub("The last view cannot be saved in this session."))
+                all = all.push(sub(tr("The last view cannot be saved in this session.")))
             }
         }
         Panel::Shortcuts => all = all.push(shortcuts()),
@@ -651,29 +716,39 @@ fn sheet(a: &Maps) -> El<'_> {
 }
 fn results(a: &Maps) -> El<'_> {
     let Some(l) = &a.list else {
-        return sub("No results yet.");
+        return sub(tr("No results yet."));
     };
     let mut rows = column![].spacing(3).width(Fill);
     if l.query.kind.tfl() {
-        rows = rows.push(sub(format!(
-            "Checked {} London · {}{}",
-            local(l.at),
-            l.items.len(),
-            if l.expired(a.at) { " · old data" } else { "" }
+        rows = rows.push(sub(i18n::with(
+            "maps-tfl-checked-count",
+            &[
+                ("time", local(l.at).into()),
+                ("count", l.items.len().to_string().into()),
+                (
+                    "age",
+                    if l.expired(a.at) {
+                        tr("· old data")
+                    } else {
+                        String::new()
+                    }
+                    .into(),
+                ),
+            ],
         )))
     } else if l.query.kind != Kind::Search {
-        rows = rows.push(sub(format!(
-            "{} matches near the requested center · Photon",
-            l.items.len()
+        rows = rows.push(sub(i18n::with(
+            "maps-nearby-matches",
+            &[("count", l.items.len().into())],
         )))
     }
     if l.items.is_empty() {
-        rows = rows.push(sub("No matching results were returned."))
+        rows = rows.push(sub(tr("No matching results were returned.")))
     }
     for (i, p) in l.items.iter().enumerate() {
         let mut elements = column![title(p.name.clone(), 14.)].spacing(3).width(Fill);
         if p.expiry.is_some_and(|t| t <= a.at) {
-            elements = elements.push(line("Expired"))
+            elements = elements.push(line(tr("Expired")))
         } else if !p.brief.is_empty() {
             elements = elements.push(line(p.brief.clone()))
         }
@@ -685,7 +760,13 @@ fn results(a: &Maps) -> El<'_> {
             row![elements, arrow].spacing(6).align_y(Alignment::Center),
             Msg::Choose(i),
         )
-        .label(format!("{}, {}", p.name, p.brief))
+        .label(i18n::with(
+            "maps-result-accessible-label",
+            &[
+                ("name", p.name.clone().into()),
+                ("brief", p.brief.clone().into()),
+            ],
+        ))
         .outer_gutter(0.)
         .row_height(48.)
         .content_padding(5.)
@@ -701,36 +782,36 @@ fn shortcuts() -> El<'static> {
     let mut all = column![].spacing(7);
     for (section, entries) in [
         (
-            "Navigate",
+            tr("Navigate"),
             &[
-                ("Pan", "← ↑ ↓ →"),
-                ("Zoom in / out", "+ −"),
-                ("Drop center pin", "P"),
-                ("Return to anchor", "0"),
+                (tr("Pan"), "← ↑ ↓ →"),
+                (tr("Zoom in / out"), "+ −"),
+                (tr("Drop center pin"), "P"),
+                (tr("Return to anchor"), "0"),
             ][..],
         ),
         (
-            "Find & explore",
+            tr("Find & explore"),
             &[
-                ("Find a place", "Ctrl F"),
-                ("Places & layers", "Ctrl L"),
-                ("Move focus", "Tab"),
-                ("Activate row", "Enter"),
+                (tr("Find a place"), "Ctrl F"),
+                (tr("Places & layers"), "Ctrl L"),
+                (tr("Move focus"), "Tab"),
+                (tr("Activate row"), "Enter"),
             ][..],
         ),
         (
-            "Window",
+            tr("Window"),
             &[
-                ("Shortcuts", "F1"),
-                ("Fullscreen", "F11"),
-                ("Cancel / back", "Esc"),
-                ("Quit", "Ctrl Q"),
+                (tr("Shortcuts"), "F1"),
+                (tr("Fullscreen"), "F11"),
+                (tr("Cancel / back"), "Esc"),
+                (tr("Quit"), "Ctrl Q"),
             ][..],
         ),
     ] {
         all = all.push(title(section, 14.));
         for (what, keys) in entries {
-            let mut e = row![container(text(*what).size(13)).width(Fill)]
+            let mut e = row![container(text(what.clone()).size(13)).width(Fill)]
                 .align_y(Alignment::Center)
                 .spacing(3);
             for key in keys.split(' ') {
