@@ -587,6 +587,7 @@ pub fn children(k: Tile) -> [Tile; 4] {
 const RECENT: usize = 12;
 const BATCH: usize = 12;
 const MAX_VISIBLE: usize = 160;
+const MAX_EXPIRY_AGE: Duration = Duration::from_secs(2 * WEEK);
 const SETTLE: Duration = Duration::from_millis(290);
 const SPACING: Duration = Duration::from_millis(360);
 type Checked = Vec<(Tile, Result<Option<Entry>, Error>)>;
@@ -673,20 +674,29 @@ impl Tiles {
         }
     }
     fn wake_at(&self) -> Option<Instant> {
-        let work = if !self.queue.is_empty() && self.check.is_none() {
+        let mut work = if !self.queue.is_empty() && self.check.is_none() {
             Some(self.settle - Duration::from_millis(250))
         } else if !self.misses.is_empty() && self.running.len() < 2 {
             Some(self.settle.max(self.network))
         } else {
             None
         };
+        if !self.misses.is_empty()
+            && let Some(blocked) = self.blocked
+        {
+            work = Some(work.map_or(blocked, |at| at.max(blocked)));
+        }
         let expiry = self
             .valid
             .values()
             .chain(self.fallback.values().map(|entry| &entry.until))
-            .filter_map(|until| until.duration_since(SystemTime::now()).ok())
-            .min()
-            .map(|left| Instant::now() + left);
+            .filter_map(|until| {
+                let elapsed = SystemTime::now().duration_since(*until).unwrap_or_default();
+                (elapsed < MAX_EXPIRY_AGE)
+                    .then(|| Instant::now().checked_sub(elapsed))
+                    .flatten()
+            })
+            .min();
         match (work, expiry) {
             (Some(work), Some(expiry)) => Some(work.min(expiry)),
             (work, expiry) => work.or(expiry),
@@ -1023,8 +1033,6 @@ impl Tiles {
             let keys: HashSet<_> = wanted.iter().copied().collect();
             self.preserve(&wanted);
             self.retain_visible(&keys);
-            self.failed
-                .retain(|k| self.valid.get(k).is_some_and(|until| *until > now));
             for k in wanted {
                 if self.images.contains_key(&k)
                     || self.running.iter().any(|(running, _)| *running == k)
@@ -1066,7 +1074,15 @@ impl Tiles {
         {
             self.read_batch(dir.clone());
         }
-        if !self.allow_network || self.running.len() >= 2 || t < self.network || t < self.settle {
+        if self.blocked.is_some_and(|until| until <= t) {
+            self.queue.append(&mut self.misses);
+        }
+        if !self.allow_network
+            || self.blocked.is_some_and(|until| until > t)
+            || self.running.len() >= 2
+            || t < self.network
+            || t < self.settle
+        {
             return;
         }
         let Some(tile) = self.misses.pop_front() else {
@@ -1269,6 +1285,33 @@ mod tile_checks {
         t.tick();
         assert!(!t.busy() && t.wake_at().is_none());
     }
+    #[test]
+    fn expiry_preserves_backoff_until_it_expires() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut t = Tiles::new(Some(tmp.path().join("cache")));
+        let k = Tile {
+            z: 16,
+            x: 32744,
+            y: 21790,
+        };
+        let now = Instant::now();
+        t.blocked = Some(now + Duration::from_secs(300));
+        t.failed.insert(k);
+        t.wanted.insert(k);
+        t.requested = 1;
+        t.misses.push_back(k);
+        t.valid.insert(k, SystemTime::UNIX_EPOCH);
+        t.tick();
+        assert!(t.failed.contains(&k));
+        assert!(t.misses.contains(&k));
+        assert!(t.running.is_empty());
+        assert_eq!(t.downloads, 0);
+        let wake = t.wake_at().expect("backoff expiry must be scheduled");
+        assert!(wake >= t.blocked.unwrap());
+        assert!(wake <= t.blocked.unwrap() + SPACING);
+        assert!(t.wake_at().is_some());
+    }
+
     #[test]
     fn local_quota_and_rate_error_cannot_bypass_backoff() {
         let tmp = tempfile::tempdir().unwrap();
