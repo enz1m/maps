@@ -8,7 +8,7 @@ These screenshots show Maps 0.5.1 with OpenStreetMap tiles and Photon search res
 
 ## Install
 
-For the published release, with the [enzimOS remote](https://flatpak.enzim.dev/) configured, run `flatpak install enzimos dev.enzim.Maps`.
+For the published release, with the [enzim Apps remote](https://flatpak.enzim.dev/) configured, run `flatpak install enzim dev.enzim.Maps`.
 
 ## Privacy and permissions
 
