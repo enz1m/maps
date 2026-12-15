@@ -7,7 +7,7 @@
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "enz-maps",
+  "command": "enzim-maps",
   "finish-args": [
     "--socket=wayland",
     "--device=dri",
@@ -22,7 +22,7 @@
       "buildsystem": "simple",
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
-        "install -Dm755 target/release/enz-maps /app/bin/enz-maps",
+        "install -Dm755 target/release/enzim-maps /app/bin/enzim-maps",
         "install -Dm644 packaging/flatpak/dev.enzim.Maps.desktop /app/share/applications/dev.enzim.Maps.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Maps.metainfo.xml /app/share/metainfo/dev.enzim.Maps.metainfo.xml",
         "install -Dm644 assets/maps.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Maps.svg",

@@ -1,5 +1,5 @@
 [package]
-name = "enz-maps"
+name = "enzim-maps"
 version = "0.5.2"
 edition = "2024"
 rust-version = "1.95"

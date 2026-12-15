@@ -908,7 +908,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "enz-maps"
+name = "enzim-maps"
 version = "0.5.2"
 dependencies = [
  "async-io",

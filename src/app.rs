@@ -127,7 +127,7 @@ impl Maps {
                 tokio::task::spawn_blocking(|| {
                     let prefs = crate::prefs::Journal::load();
                     let cache = dirs::cache_dir()
-                        .and_then(|d| net::Disk::open(&d.join("enz-maps/osm")).ok());
+                        .and_then(|d| net::Disk::open(&d.join("enzim-maps/osm")).ok());
                     (prefs, cache)
                 })
                 .await

@@ -47,7 +47,7 @@ fn main() -> iced::Result {
             "--dark" => theme = Some(true),
             "--reduce-motion" => reduced = true,
             "--version" => {
-                println!("enz-maps {}", env!("CARGO_PKG_VERSION"));
+                println!("enzim-maps {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
             "--check" => {
@@ -65,13 +65,13 @@ fn main() -> iced::Result {
                 println!(
                     "{}",
                     i18n::tr(
-                        "Usage: enz-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]"
+                        "Usage: enzim-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]"
                     )
                 );
                 return Ok(());
             }
             _ => {
-                eprintln!("{}", i18n::tr("Unknown option. Use enz-maps --help."));
+                eprintln!("{}", i18n::tr("Unknown option. Use enzim-maps --help."));
                 std::process::exit(2)
             }
         }
@@ -94,7 +94,7 @@ fn main() -> iced::Result {
         eprintln!(
             "{}",
             i18n::tr(
-                "Maps needs a graphical session. Use enz-maps --check for a headless self-check."
+                "Maps needs a graphical session. Use enzim-maps --check for a headless self-check."
             )
         );
         std::process::exit(1)

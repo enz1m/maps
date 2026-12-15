@@ -88,8 +88,8 @@ fn german_scope_resolves_labels_errors_and_parameterized_text() {
         );
         assert!(with("maps-show-place", &[("name", "Bakery".into())]).ends_with(" anzeigen"));
         assert_eq!(
-            tr("Unknown option. Use enz-maps --help."),
-            "Unbekannte Option. Verwende enz-maps --help."
+            tr("Unknown option. Use enzim-maps --help."),
+            "Unbekannte Option. Verwende enzim-maps --help."
         );
         assert!(cli_ready("1").contains("keine Anfragen"));
         assert_eq!(tr("Stop map downloads"), "Kartendownloads stoppen");

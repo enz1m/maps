@@ -200,14 +200,14 @@ pub(crate) fn tr(source: &str) -> String {
         }
         "Check curl HTTPS support and timezone data." => "maps-cli-check-failed",
         "Maps {} · HTTPS and timezone support ready · no requests made" => "maps-cli-check-ready",
-        "Usage: enz-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]" => {
+        "Usage: enzim-maps [--no-tiles] [--light | --dark] [--reduce-motion] [--check | --version] [-- geo:latitude,longitude]" => {
             "maps-cli-usage"
         }
-        "Unknown option. Use enz-maps --help." => "maps-cli-unknown-option",
+        "Unknown option. Use enzim-maps --help." => "maps-cli-unknown-option",
         "Start Maps with --no-tiles first, then open the link in that session." => {
             "maps-cli-no-tiles-first"
         }
-        "Maps needs a graphical session. Use enz-maps --check for a headless self-check." => {
+        "Maps needs a graphical session. Use enzim-maps --check for a headless self-check." => {
             "maps-cli-graphical-session"
         }
         other => return other.to_owned(),

@@ -126,7 +126,7 @@ impl Journal {
             State::first(["LC_ALL", "LC_ADDRESS", "LANG"].map(|key| std::env::var(key).ok()));
         dirs::state_dir()
             .or_else(dirs::data_local_dir)
-            .and_then(|dir| Self::open(dir.join("enz-maps"), state).ok())
+            .and_then(|dir| Self::open(dir.join("enzim-maps"), state).ok())
             .unwrap_or_else(|| Self::from_state(state, None))
     }
     pub(crate) fn open(dir: PathBuf, fallback: State) -> io::Result<Self> {
