@@ -38,7 +38,7 @@
       <p xml:lang="sv">Sök efter offentliga platser, utforska närliggande tjänster och kontrollera Londons kollektivtrafik, ankomster och resealternativ.</p>
       <p xml:lang="sv">När en karta öppnas skickas koordinaterna för synliga kartutor till OpenStreetMap. Sökningar skickar namn på offentliga platser och förfrågningar om närheten skickar en avrundad kartmittpunkt till Photon. Frågor om Londons kollektivtrafik skickar valda hållplatser eller avrundade resepunkter till TfL. Leverantörerna ser även din IP-adress.</p>
   </description>
-  <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
+  <developer id="dev.enzim"><name>enzUI contributors</name></developer>
   <launchable type="desktop-id">dev.enzim.Maps.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/maps</url>
   <url type="bugtracker">https://github.com/enz1m/maps/issues</url>
