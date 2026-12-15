@@ -1,5 +1,5 @@
 {
-  "app-id": "org.enzimos.Maps",
+  "app-id": "dev.enzim.Maps",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
@@ -23,11 +23,11 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
         "install -Dm755 target/release/enz-maps /app/bin/enz-maps",
-        "install -Dm644 packaging/flatpak/org.enzimos.Maps.desktop /app/share/applications/org.enzimos.Maps.desktop",
-        "install -Dm644 packaging/flatpak/org.enzimos.Maps.metainfo.xml /app/share/metainfo/org.enzimos.Maps.metainfo.xml",
-        "install -Dm644 assets/maps.svg /app/share/icons/hicolor/scalable/apps/org.enzimos.Maps.svg",
-        "install -Dm644 assets/maps.png /app/share/icons/hicolor/512x512/apps/org.enzimos.Maps.png",
-        "install -Dm644 LICENSE /app/share/licenses/org.enzimos.Maps/LICENSE"
+        "install -Dm644 packaging/flatpak/dev.enzim.Maps.desktop /app/share/applications/dev.enzim.Maps.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Maps.metainfo.xml /app/share/metainfo/dev.enzim.Maps.metainfo.xml",
+        "install -Dm644 assets/maps.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Maps.svg",
+        "install -Dm644 assets/maps.png /app/share/icons/hicolor/512x512/apps/dev.enzim.Maps.png",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Maps/LICENSE"
       ],
       "sources": [
         {
@@ -38,7 +38,7 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/maps/releases/download/v0.5.1/maps-cargo-vendor-0.5.1.tar.xz",
+          "url": "https://github.com/enz1m/maps/releases/download/v0.5.2/maps-cargo-vendor-0.5.2.tar.xz",
           "sha256": "dc5bb36c6e6fad3b8714612c39e5af51adea9334a293b182b3e621149e984f31",
           "strip-components": 1
         },

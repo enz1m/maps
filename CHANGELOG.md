@@ -1,6 +1,9 @@
 # Maps changes
 
-## Unreleased
+## 0.5.2
+
+- The app ID is now dev.enzim.Maps.
+- Keep the name of a chosen search result and fit journeys clear of the details sheet.
 
 ## 0.5.1
 

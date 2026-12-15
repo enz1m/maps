@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.enzimos.Maps</id>
+  <id>dev.enzim.Maps</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
   <name>Maps</name>
@@ -39,7 +39,7 @@
       <p xml:lang="sv">När en karta öppnas skickas koordinaterna för synliga kartutor till OpenStreetMap. Sökningar skickar namn på offentliga platser och förfrågningar om närheten skickar en avrundad kartmittpunkt till Photon. Frågor om Londons kollektivtrafik skickar valda hållplatser eller avrundade resepunkter till TfL. Leverantörerna ser även din IP-adress.</p>
   </description>
   <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
-  <launchable type="desktop-id">org.enzimos.Maps.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Maps.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/maps</url>
   <url type="bugtracker">https://github.com/enz1m/maps/issues</url>
   <screenshots>
@@ -50,6 +50,7 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.2" date="2026-12-15"><description><p>The app ID is now dev.enzim.Maps. Keep the name of a chosen search result and fit journeys clear of the details sheet.</p></description></release>
     <release version="0.5.1" date="2026-12-14"><description><p>Restore map views, refine navigation and dialogs, and provide translations in 10 more languages.</p></description></release>
     <release version="0.5.0" date="2026-12-13"><description><p>Search for public places, browse nearby services and check London transport, arrivals and journey options.</p></description></release>
   </releases>

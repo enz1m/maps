@@ -93,7 +93,7 @@ fn fetch(
             concat!(
                 "EnzMaps/",
                 env!("CARGO_PKG_VERSION"),
-                " (org.enzimos.Maps; https://github.com/enz1m/maps)"
+                " (dev.enzim.Maps; https://github.com/enz1m/maps)"
             ),
             "--connect-timeout",
             "14",

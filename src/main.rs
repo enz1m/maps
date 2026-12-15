@@ -15,7 +15,7 @@ mod prefs;
 #[cfg(test)]
 mod tests;
 mod view;
-const APP_ID: &str = "org.enzimos.Maps";
+const APP_ID: &str = "dev.enzim.Maps";
 fn main() -> iced::Result {
     use enzui_widgets::{
         app_shell::{DesktopApplicationIdentity, ShellLayout},
