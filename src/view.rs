@@ -24,7 +24,7 @@ use iced::{
     Alignment, Color, Element, Fill, Font, Length, Padding, Shadow, Vector,
     advanced::widget::Id,
     font,
-    widget::{Space, canvas, column, container, row, rule, stack, text},
+    widget::{Space, canvas, column, container, row, rule, sensor, stack, text},
 };
 use std::time::Duration;
 type El<'a> = Element<'a, Msg>;
@@ -432,19 +432,22 @@ fn body(a: &Maps) -> El<'_> {
             .width(Length::Fill.max(344.))
             .id(Id::new("sheet-shell"));
         let floating = surface(group, 0, 18.);
+        let bottom = if a.tfl() { 64. } else { 44. };
+        let docked = matches!(a.panel, Panel::Detail | Panel::Route);
+        let floating: El<'_> = if a.panel == Panel::Detail {
+            // The route fit keeps the journey clear of the sheet as laid out:
+            // its width and the map height it hides above the window's bottom.
+            let covered =
+                move |s: iced::Size| Msg::Sheet(iced::Size::new(s.width, s.height + bottom));
+            sensor(floating).on_show(covered).on_resize(covered).into()
+        } else {
+            floating
+        };
         let x = container(floating)
-            .padding(
-                Padding::from(12)
-                    .top(54)
-                    .bottom(if a.tfl() { 64. } else { 44. }),
-            )
+            .padding(Padding::from(12).top(54).bottom(bottom))
             .width(Fill)
             .height(Fill);
-        layers = layers.push(if matches!(a.panel, Panel::Detail | Panel::Route) {
-            x.align_bottom(Fill)
-        } else {
-            x
-        })
+        layers = layers.push(if docked { x.align_bottom(Fill) } else { x })
     }
     layers.push(attribution(a)).into()
 }

@@ -255,9 +255,49 @@ impl RouteFrame {
             height: y1 - y0,
         })
     }
-    pub fn fit(self, view: &mut View, max_zoom: u8) {
+    /// Fit the route into the map left uncovered by a bottom-left `sheet`,
+    /// given as its width and the height it hides above the bottom edge.
+    /// The route goes above the sheet or beside it, whichever allows the
+    /// closer zoom.
+    pub fn fit(self, view: &mut View, max_zoom: u8, sheet: Option<(f32, f32)>) {
         // Keep marker heads below the titlebar and clear the right rail and bottom shortcuts.
         let (left, right, top, bottom) = (28., 80., 122., 132.);
+        let mut options = vec![(left, bottom)];
+        if let Some((width, covered)) = sheet.filter(|(w, h)| w.is_finite() && h.is_finite()) {
+            options = vec![
+                (left, (covered + 16.).max(bottom)),
+                ((12. + width + 16.).max(left), bottom),
+            ];
+        }
+        let (z, (left, bottom)) = options
+            .into_iter()
+            .map(|(left, bottom)| {
+                (
+                    self.zoom(view, max_zoom, left, right, top, bottom),
+                    (left, bottom),
+                )
+            })
+            .fold(None, |best: Option<(u8, (f32, f32))>, next| match best {
+                Some(b) if b.0 >= next.0 => Some(b),
+                _ => Some(next),
+            })
+            .unwrap_or((MIN_Z, (left, bottom)));
+        view.center = self.center;
+        view.z = z;
+        view.pan((left - right) / 2., (top - bottom) / 2.);
+    }
+    /// Whether the route, with room for its markers, runs under a bottom-left
+    /// `sheet` of the given width and covered height.
+    pub fn under(self, view: &View, (width, covered): (f32, f32)) -> bool {
+        let scale = 2f64.powi(i32::from(view.z) - 1);
+        let middle = view.screen(self.center);
+        let (half_w, half_h) = (
+            (self.width * scale / 2.) as f32 + 16.,
+            (self.height * scale / 2.) as f32 + 16.,
+        );
+        middle.x - half_w < 12. + width && middle.y + half_h > view.size.height - covered
+    }
+    fn zoom(self, view: &View, max_zoom: u8, left: f32, right: f32, top: f32, bottom: f32) -> u8 {
         let width = (view.size.width - left - right).max(1.) as f64;
         let height = (view.size.height - top - bottom).max(1.) as f64;
         let mut z = max_zoom.clamp(MIN_Z, 17);
@@ -268,8 +308,6 @@ impl RouteFrame {
             }
             z -= 1;
         }
-        view.center = self.center;
-        view.z = z;
-        view.pan((left - right) / 2., (top - bottom) / 2.);
+        z
     }
 }

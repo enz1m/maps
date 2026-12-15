@@ -32,6 +32,7 @@ pub enum Msg {
     Tick,
     Age,
     Resize(Size),
+    Sheet(Size),
     Focused(bool),
     Window(WindowCommand),
     Close,
@@ -94,6 +95,8 @@ pub struct Maps {
     pub list: Option<List>,
     pub selected: Option<Item>,
     route_frame: Option<RouteFrame>,
+    /// Width and covered map height of the details sheet, as last laid out.
+    sheet_cover: Option<(f32, f32)>,
     pub anchor: Option<Coord>,
     pub start: Option<Coord>,
     pub request: Option<Query>,
@@ -172,6 +175,7 @@ impl Maps {
                 list: None,
                 selected: None,
                 route_frame: None,
+                sheet_cover: None,
                 anchor: None,
                 start: None,
                 request: None,
@@ -312,6 +316,17 @@ impl Maps {
             self.query.clear()
         }
     }
+    /// The details sheet's width and the map height it hides. Before the
+    /// sheet has been laid out, assume a journey sheet's typical size.
+    fn covered(&self) -> Option<(f32, f32)> {
+        if self.panel != Panel::Detail {
+            return None;
+        }
+        Some(self.sheet_cover.unwrap_or((
+            344_f32.min(self.view.size.width - 24.),
+            self.view.size.height * 0.45,
+        )))
+    }
     fn clear(&mut self) {
         self.list = None;
         self.route_frame = None;
@@ -426,6 +441,7 @@ impl Maps {
                     return self.dispatch(Msg::Close, at);
                 }
                 Msg::Resize(_)
+                | Msg::Sheet(_)
                 | Msg::Focused(_)
                 | Msg::Theme(_)
                 | Msg::Close
@@ -448,6 +464,7 @@ impl Maps {
                 | Msg::Tick
                 | Msg::Age
                 | Msg::Resize(_)
+                | Msg::Sheet(_)
                 | Msg::Focused(_)
                 | Msg::Theme(_)
                 | Msg::Activity
@@ -488,9 +505,24 @@ impl Maps {
                         && s.width >= MIN.width
                         && s.height >= MIN.height
                     {
-                        let current = self.view.z;
-                        frame.fit(&mut self.view, current);
+                        let (current, covered) = (self.view.z, self.covered());
+                        frame.fit(&mut self.view, current, covered);
                     }
+                    self.sync()
+                }
+            }
+            Msg::Sheet(s) if self.panel == Panel::Detail => {
+                let sheet = (s.width, s.height);
+                self.sheet_cover = Some(sheet);
+                // Refit only when the route the first frame showed runs under
+                // the sheet, so a close estimate never makes the map jump.
+                if let Some(frame) = self.route_frame
+                    && self.view.size.width >= MIN.width
+                    && self.view.size.height >= MIN.height
+                    && frame.under(&self.view, sheet)
+                {
+                    let current = self.view.z;
+                    frame.fit(&mut self.view, current, Some(sheet));
                     self.sync()
                 }
             }
@@ -602,7 +634,8 @@ impl Maps {
                     let points = p.points().chain(self.start).chain(p.pos);
                     self.route_frame = RouteFrame::new(points);
                     if let Some(frame) = self.route_frame {
-                        frame.fit(&mut self.view, 17);
+                        let covered = self.covered();
+                        frame.fit(&mut self.view, 17, covered);
                         self.sync()
                     }
                 } else if let Some(c) = p.pos

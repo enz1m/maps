@@ -176,7 +176,7 @@ fn vector_route_fits_bounds() {
     ];
     for size in [app::MIN, app::SIZE] {
         let mut v = View::new(size);
-        geo::RouteFrame::new(pts).unwrap().fit(&mut v, 17);
+        geo::RouteFrame::new(pts).unwrap().fit(&mut v, 17, None);
         for p in pts {
             let q = v.screen(p);
             assert!(
@@ -578,6 +578,44 @@ fn chosen_search_result_keeps_its_name() {
     let chosen = a.selected.as_ref().unwrap();
     assert_eq!(chosen.name, "St Paul's Cathedral");
     assert_eq!(chosen.brief, "Place of worship");
+}
+#[test]
+fn journey_fits_clear_of_the_details_sheet() {
+    let a = Coord {
+        lat: 51.5138,
+        lon: -0.0984,
+    };
+    let b = Coord {
+        lat: 51.5076,
+        lon: -0.0994,
+    };
+    for size in [app::MIN, app::SIZE, Size::new(1200., 800.)] {
+        let mut v = View::new(size);
+        let (width, covered) = (344_f32.min(size.width - 24.), size.height * 0.5);
+        geo::RouteFrame::new([a, b])
+            .unwrap()
+            .fit(&mut v, 17, Some((width, covered)));
+        for p in [a, b] {
+            let q = v.screen(p);
+            let beside = q.x >= 12. + width;
+            let above = q.y <= size.height - covered;
+            assert!(q.y >= 121. && (beside || above), "{size:?}: {q:?}");
+        }
+    }
+    // A wide window leaves room beside the sheet, so the route keeps its zoom.
+    let size = Size::new(1200., 800.);
+    let (mut open, mut closed) = (View::new(size), View::new(size));
+    let frame = geo::RouteFrame::new([a, b]).unwrap();
+    frame.fit(&mut open, 17, Some((344., 400.)));
+    frame.fit(&mut closed, 17, None);
+    assert_eq!(open.z, closed.z);
+    // A fit that ignores the sheet leaves the destination under it.
+    let sheet = (344., app::SIZE.height * 0.5);
+    let (mut clear, mut hidden) = (View::new(app::SIZE), View::new(app::SIZE));
+    frame.fit(&mut clear, 17, Some(sheet));
+    frame.fit(&mut hidden, 17, None);
+    assert!(!frame.under(&clear, sheet));
+    assert!(frame.under(&hidden, sheet));
 }
 #[test]
 fn expired_arrivals_offer_explicit_reload() {
