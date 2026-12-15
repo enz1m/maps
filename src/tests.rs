@@ -502,7 +502,7 @@ fn native_drag_click_and_wheel() {
         send(&mut a, m)
     }
     assert_ne!(a.view.center, origin);
-    assert!(a.selected.is_none());
+    assert!(a.selected.as_ref().is_some_and(|p| p.pos == Some(origin)));
     assert_eq!(a.panel, Panel::Map);
     assert!(a.view.center.lon < origin.lon);
     let prior = a.view.here(p);
@@ -550,6 +550,34 @@ fn london_journey_requires_second_action() {
     );
     click(&mut a, "cancel");
     assert!(a.request.is_none())
+}
+#[test]
+fn chosen_search_result_keeps_its_name() {
+    let mut a = init(false, None);
+    london_map(&mut a);
+    let place = Coord {
+        lat: 51.5138,
+        lon: -0.0984,
+    };
+    a.list = Some(data::List {
+        query: Query::at(Kind::Search, LONDON),
+        items: vec![data::Item {
+            name: "St Paul's Cathedral".into(),
+            brief: "Place of worship".into(),
+            pos: Some(place),
+            ..Default::default()
+        }],
+        at: now(),
+    });
+    send(&mut a, Msg::Choose(0));
+    assert_eq!(a.panel, Panel::Map);
+    assert_eq!(a.view.center, place);
+    let pin = a.view.screen(place);
+    send(&mut a, Msg::Tap(Point::new(pin.x, pin.y - 16.)));
+    assert_eq!(a.panel, Panel::Detail);
+    let chosen = a.selected.as_ref().unwrap();
+    assert_eq!(chosen.name, "St Paul's Cathedral");
+    assert_eq!(chosen.brief, "Place of worship");
 }
 #[test]
 fn expired_arrivals_offer_explicit_reload() {
@@ -1247,7 +1275,7 @@ fn activate_search_row_anywhere_and_by_keyboard() {
                 && a.online
                 && a.query.is_empty()
                 && a.list.is_none()
-                && a.selected.is_none()
+                && a.selected.as_ref().is_some_and(|p| p.pos == Some(pos))
         );
         send(&mut a, Msg::Key(Key::Named(Named::ArrowRight), false));
         assert_ne!(a.view.center, pos);

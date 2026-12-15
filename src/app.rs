@@ -591,6 +591,7 @@ impl Maps {
                         self.clear();
                         self.query.clear();
                         self.place(c, self.view.z);
+                        self.selected = Some(p);
                         return focus("find");
                     }
                     return task;
