@@ -1,5 +1,9 @@
 # Maps changes
 
+## 0.5.3
+
+- The app command is now enzim-maps, and integration with the desktop uses the dev.enzim service names.
+
 ## 0.5.2
 
 - The app ID is now dev.enzim.Maps.
