@@ -2,6 +2,8 @@
 
 Search for public places, browse nearby services and check London transport, arrivals and journey options.
 
+[Maps guide](https://enzim.dev/docs/apps/maps)
+
 <img src="docs/screenshots/london.png" width="300" alt="Central London with OpenStreetMap tiles"> <img src="docs/screenshots/purple.png" width="300" alt="Journey options from Transport for London">
 
 These screenshots show Maps 0.5.1 with OpenStreetMap tiles and Photon search results.
