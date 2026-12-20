@@ -107,6 +107,9 @@ fn btn<'a>(s: impl Into<String>, id: &'static str, m: Msg, primary: bool) -> El<
         .into_element()
 }
 pub fn root(a: &Maps) -> El<'_> {
+    crate::about::INFO.host(a.about_open, main_view(a), Msg::AppAbout)
+}
+fn main_view(a: &Maps) -> El<'_> {
     let shell = enz_app_shell(move || body(a))
         .tokens(ShellTokens::default().gap(0.))
         .layout(ShellLayout::FloatingTitlebar)
@@ -174,6 +177,9 @@ pub fn root(a: &Maps) -> El<'_> {
                 tr("Map sources"),
                 Msg::About,
             ));
+            items.push(crate::about::INFO.action(Msg::AppAbout(
+                enzui_widgets::about_dialog::AboutAction::Show,
+            )));
             enz_title_bar()
                 .title(tr("Maps"))
                 .actions(items, Msg::Menu)

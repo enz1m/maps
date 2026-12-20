@@ -26,6 +26,7 @@ pub enum Panel {
 }
 #[derive(Clone, Debug)]
 pub enum Msg {
+    AppAbout(enzui_widgets::about_dialog::AboutAction),
     CacheReady(crate::prefs::Journal, Option<net::Disk>),
     Save(u64),
     Saved(u64, bool),
@@ -77,6 +78,7 @@ pub struct Maps {
     pub themes: ThemeIntegration,
     pub view: View,
     pub tiles: Tiles,
+    pub about_open: bool,
     pub menu: bool,
     pub chrome: bool,
     pub fullscreen: bool,
@@ -157,6 +159,7 @@ impl Maps {
                 themes,
                 view: View::new(SIZE),
                 tiles: Tiles::new(dir),
+                about_open: false,
                 menu: false,
                 chrome: true,
                 fullscreen: false,
@@ -549,6 +552,10 @@ impl Maps {
                 let p = calls.iter().find_map(crate::handoff::point);
                 task = Task::batch([raise, self.review(p)])
             }
+            Msg::AppAbout(event) => {
+                self.menu = false;
+                return event.update(&mut self.about_open);
+            }
             Msg::Menu => self.menu = !self.menu,
             Msg::Dismiss => {}
             Msg::Activity => self.chrome = true,
@@ -793,6 +800,7 @@ impl Maps {
                     self.fetch(q)
                 }
             }
+            Msg::Key(..) if self.about_open => return Task::none(),
             Msg::Key(key, ctrl) => {
                 self.chrome = true;
                 let act = match key {
