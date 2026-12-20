@@ -15,7 +15,7 @@ use enzui_widgets::{
     key_badge::enz_key_badge,
     list_row_surface::enz_list_row_surface,
     scroll_view::enz_scroll_view,
-    text_field::{TextFieldSize, enz_text_field_owned},
+    text_field::TextFieldSize,
     theme_lookup::palette,
     title_bar::enz_title_bar,
     toolbar_icon::enz_toolbar_icon,
@@ -554,20 +554,22 @@ fn sheet(a: &Maps) -> El<'_> {
             .size(30., 16.)
             .hover_fill_inset(2.)
             .into_element();
-            let field =
-                enz_text_field_owned("", tr("City or landmark"), a.query.clone(), Msg::Query)
-                    .on_submit(if a.request.is_some() {
-                        Msg::Cancel
-                    } else {
-                        Msg::Submit
-                    })
-                    .id(Id::new("query"))
-                    .aria_label(tr("Public place name"))
-                    .size(TextFieldSize::Lg)
-                    .padding_x(7.)
-                    .trailing(action)
-                    .into_element();
-            all = all.push(container(field).width(Fill).id(Id::new("search-frame")));
+            let field = enzui_widgets::search_field::enz_search_field(&a.query, Msg::Query)
+                .placeholder(tr("Public place name"))
+                .id(Id::new("query"))
+                .responsive(false)
+                .size(TextFieldSize::Lg)
+                .on_submit(if a.request.is_some() {
+                    Msg::Cancel
+                } else {
+                    Msg::Submit
+                })
+                .into_element();
+            all = all.push(
+                container(row![field, action].spacing(4).align_y(Alignment::Center))
+                    .width(Fill)
+                    .id(Id::new("search-frame")),
+            );
             if a.request.is_some() {
                 all = all.push(sub(tr("Looking up places…")))
             } else if a

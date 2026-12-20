@@ -699,7 +699,7 @@ fn search_action_occupies_trailing_slot_and_activates_once() {
     }
     for dark in [false, true] {
         for size in [app::MIN, app::SIZE, Size::new(980., 620.)] {
-            for method in ["Click", "Enter", "Tab-Space"] {
+            for method in ["Click", "Enter", "Tab-Tab-Space", "Clear"] {
                 let mut a = init(dark, None);
                 send(&mut a, Msg::Find);
                 a.view.size = size;
@@ -745,19 +745,37 @@ fn search_action_occupies_trailing_slot_and_activates_once() {
                         }
                         _ => {
                             ui.click(Id::new("query")).unwrap();
-                            let mut focus: Box<dyn Operation> =
-                                Box::new(enzui_core::focus::focus_next_wrapping::<()>());
-                            loop {
-                                ui.operate(&mut *focus);
-                                match focus.finish() {
-                                    Outcome::Chain(op) => focus = op,
-                                    _ => break,
+                            let steps = if method == "Clear" { 1 } else { 2 };
+                            for _ in 0..steps {
+                                let mut focus: Box<dyn Operation> =
+                                    Box::new(enzui_core::focus::focus_next_wrapping::<()>());
+                                loop {
+                                    ui.operate(&mut *focus);
+                                    match focus.finish() {
+                                        Outcome::Chain(op) => focus = op,
+                                        _ => break,
+                                    }
                                 }
                             }
                             ui.tap_key(Named::Space);
                         }
                     }
                     let messages: Vec<_> = ui.into_messages().collect();
+                    if method == "Clear" {
+                        assert_eq!(
+                            messages
+                                .iter()
+                                .filter(|m| matches!(m, Msg::Query(q) if q.is_empty()))
+                                .count(),
+                            1
+                        );
+                        assert!(
+                            !messages
+                                .iter()
+                                .any(|m| matches!(m, Msg::Submit | Msg::Cancel))
+                        );
+                        break;
+                    }
                     assert_eq!(
                         messages
                             .iter()
