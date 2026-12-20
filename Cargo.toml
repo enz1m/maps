@@ -19,6 +19,8 @@ iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "2857313c6471d81
 enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
 enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
 enzui-widgets = { features = ["application-dbus", "portal-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
+enzui-agent = { features = ["iced-consumer", "background", "task-host"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
+serde = { version = "1", features = ["derive"], optional = true }
 serde_json = "1"
 dirs = "5"
 image = { version = "0.25", default-features = false, features = ["png"] }
@@ -48,4 +50,5 @@ zbus = { git = "https://github.com/enz1m/enzim-zbus.git", rev = "e182645b56d15e6
 winit = { git = "https://github.com/enz1m/enzim-winit.git", rev = "405e1caca89357f6da20eafe7ed8abc686567092" }
 
 [features]
+center = ["dep:enzui-agent", "dep:serde"]
 x11 = ["iced/x11", "enzui-widgets/x11"]

@@ -73,6 +73,8 @@ pub enum Msg {
     Plan,
     ClearStart,
     Key(Key, bool),
+    #[cfg(feature = "center")]
+    Center(enzui_agent::center::ConnectorEvent),
 }
 pub struct Maps {
     pub themes: ThemeIntegration,
@@ -107,6 +109,8 @@ pub struct Maps {
     memo: VecDeque<(String, List)>,
     desktop: SingleInstance,
     rate: Rate,
+    #[cfg(feature = "center")]
+    pub(crate) center: Option<enzui_agent::center::CenterHost<crate::center::CenterCall>>,
     #[cfg(test)]
     pub live: bool,
 }
@@ -137,6 +141,10 @@ impl Maps {
             },
             |(prefs, cache)| Msg::CacheReady(prefs, cache),
         );
+        #[cfg(feature = "center")]
+        if !cfg!(test) {
+            app.start_center();
+        }
         (app, Task::batch([boot, prepare]))
     }
     pub fn init(
@@ -187,6 +195,8 @@ impl Maps {
                 memo: VecDeque::new(),
                 desktop,
                 rate: Rate::default(),
+                #[cfg(feature = "center")]
+                center: None,
                 #[cfg(test)]
                 live: false,
             },
@@ -245,6 +255,8 @@ impl Maps {
         if let Some(t) = self.next_age() {
             streams.push(crate::deadline::labels(t));
         }
+        #[cfg(feature = "center")]
+        streams.push(self.center_subscription());
         Subscription::batch(streams)
     }
     fn live(&self) -> bool {
@@ -416,6 +428,10 @@ impl Maps {
         self.dispatch(m, now())
     }
     pub fn dispatch(&mut self, m: Msg, at: i64) -> Task<Msg> {
+        #[cfg(feature = "center")]
+        if let Msg::Center(event) = m {
+            return self.center_event(event);
+        }
         if self.restoring
             && !matches!(
                 m,

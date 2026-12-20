@@ -10,6 +10,8 @@
   "command": "enzim-maps",
   "finish-args": [
     "--socket=wayland",
+    "--filesystem=xdg-run/enzui:ro",
+    "--filesystem=~/.local/state/enzui/apps/dev.enzim.Maps.credential.json:ro",
     "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--share=network"
@@ -22,8 +24,10 @@
       "name": "maps",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --features center",
         "install -Dm755 target/release/enzim-maps /app/bin/enzim-maps",
+        "mkdir -p /app/share/enzui/agent-apps",
+        "/app/bin/enzim-maps --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Maps.json",
         "install -Dm644 packaging/flatpak/dev.enzim.Maps.desktop /app/share/applications/dev.enzim.Maps.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Maps.metainfo.xml /app/share/metainfo/dev.enzim.Maps.metainfo.xml",
         "install -Dm644 assets/maps.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Maps.svg",
