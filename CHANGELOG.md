@@ -1,3 +1,7 @@
+## 0.5.7 — 2026-12-20
+
+- Add headless Assistant tools to search places and plan directions.
+
 # Maps changes
 
 ## 0.5.6

@@ -50,6 +50,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.7" date="2026-12-20">
+      <description><p>Add headless Assistant tools to search places and plan directions.</p></description>
+    </release>
     <release version="0.5.6" date="2026-12-20"><description><p>Choose About Maps from the menu to see the app version, licence, website and source code.</p></description></release>
     <release version="0.5.5" date="2026-12-20"><description><p>This update includes enzUI support for clearing search fields and more even borders around full-width content.</p></description></release>
     <release version="0.5.4" date="2026-12-16"><description><p>Screen readers can now see and read the app.</p></description></release>
