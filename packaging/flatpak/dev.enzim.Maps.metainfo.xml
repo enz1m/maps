@@ -50,6 +50,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.8" date="2026-12-20">
+      <description><p>Keep headless Assistant background worker headless on empty startup single-instance wake.</p></description>
+    </release>
     <release version="0.5.7" date="2026-12-20">
       <description><p>Add headless Assistant tools to search places and plan directions.</p></description>
     </release>
