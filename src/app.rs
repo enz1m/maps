@@ -107,7 +107,7 @@ pub struct Maps {
     pub at: i64,
     pub job: Option<Job<List>>,
     memo: VecDeque<(String, List)>,
-    desktop: SingleInstance,
+    pub(crate) desktop: SingleInstance,
     rate: Rate,
     #[cfg(feature = "center")]
     pub(crate) center: Option<enzui_agent::center::CenterHost<crate::center::CenterCall>>,
