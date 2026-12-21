@@ -1,3 +1,8 @@
+## 0.5.10 — 2026-12-22
+
+- The zoom buttons stay visible while you search, and clicking outside closes the search.
+- The map no longer shows a gap at the date line.
+
 ## 0.5.7 — 2026-12-20
 
 - Add headless Assistant tools to search places and plan directions.
