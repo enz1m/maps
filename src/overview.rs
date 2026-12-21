@@ -139,16 +139,29 @@ pub fn draw(frame: &mut Frame, v: View, dark: bool, labels: bool) {
             {
                 continue;
             }
-            let path = Path::new(|p| {
-                for (i, &(x, y)) in r.points.iter().enumerate() {
-                    let pt = Point::new(ox + x * width, y0 + y * width);
-                    if i == 0 { p.move_to(pt) } else { p.line_to(pt) }
-                }
-                p.close()
-            });
             if !r.borders {
+                let path = Path::new(|p| {
+                    for (i, &(x, y)) in r.points.iter().enumerate() {
+                        let px = ox + x * width + antimeridian_fill_nudge(x);
+                        let pt = Point::new(px, y0 + y * width);
+                        if i == 0 { p.move_to(pt) } else { p.line_to(pt) }
+                    }
+                    p.close()
+                });
                 frame.fill(&path, land);
             } else {
+                let path = Path::new(|p| {
+                    let n = r.points.len();
+                    for i in 0..n {
+                        let (x1, y1) = r.points[i];
+                        let (x2, y2) = r.points[(i + 1) % n];
+                        if is_antimeridian_edge(x1, x2) {
+                            continue;
+                        }
+                        p.move_to(Point::new(ox + x1 * width, y0 + y1 * width));
+                        p.line_to(Point::new(ox + x2 * width, y0 + y2 * width));
+                    }
+                });
                 frame.stroke(&path, Stroke::default().with_width(0.65).with_color(edge));
             }
         }
@@ -197,5 +210,38 @@ pub fn draw(frame: &mut Frame, v: View, dark: bool, labels: bool) {
                 label(Coord { lat, lon }, name, 13.);
             }
         }
+    }
+}
+
+const ANTIMERIDIAN_EPS: f32 = 1e-4;
+
+fn is_antimeridian_edge(x1: f32, x2: f32) -> bool {
+    (x1 <= ANTIMERIDIAN_EPS && x2 <= ANTIMERIDIAN_EPS)
+        || (x1 >= 1.0 - ANTIMERIDIAN_EPS && x2 >= 1.0 - ANTIMERIDIAN_EPS)
+}
+
+fn antimeridian_fill_nudge(x: f32) -> f32 {
+    if x <= ANTIMERIDIAN_EPS {
+        -0.5
+    } else if x >= 1.0 - ANTIMERIDIAN_EPS {
+        0.5
+    } else {
+        0.0
+    }
+}
+
+#[cfg(test)]
+mod seam_tests {
+    use super::*;
+
+    #[test]
+    fn antimeridian_border_edges_are_skipped_and_land_fills_overlap() {
+        assert!(is_antimeridian_edge(0.0, 0.0));
+        assert!(is_antimeridian_edge(1.0, 1.0));
+        assert!(!is_antimeridian_edge(0.0, 0.05));
+        assert!(!is_antimeridian_edge(0.5, 0.5));
+        assert!(antimeridian_fill_nudge(0.0) < 0.0);
+        assert!(antimeridian_fill_nudge(1.0) > 0.0);
+        assert_eq!(antimeridian_fill_nudge(0.5), 0.0);
     }
 }

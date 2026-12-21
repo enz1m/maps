@@ -289,7 +289,7 @@ fn body(a: &Maps) -> El<'_> {
     .clip(true)
     .width(Fill)
     .height(Fill);
-    if a.panel == Panel::Map {
+    let controls = shows_map_controls(a.panel).then(|| {
         let controls = column![
             surface(
                 column![
@@ -330,12 +330,14 @@ fn body(a: &Maps) -> El<'_> {
             )
         ]
         .spacing(6);
-        layers = layers.push(
-            container(controls)
-                .align_right(Fill)
-                .center_y(Fill)
-                .padding([0, 12]),
-        );
+        container(iced::widget::opaque(container(controls).padding([0, 12])))
+            .align_right(Fill)
+            .center_y(Fill)
+    });
+    if a.panel == Panel::Map {
+        if let Some(controls) = controls {
+            layers = layers.push(controls);
+        }
         let mut quick = row![
             surface(
                 icon("search", tr("Find a place"), "find", Msg::Find, true),
@@ -449,12 +451,21 @@ fn body(a: &Maps) -> El<'_> {
         } else {
             floating
         };
-        let x = container(floating)
+        if a.panel == Panel::Find {
+            layers = layers.push(
+                iced::widget::mouse_area(Space::new().width(Fill).height(Fill)).on_press(Msg::Hide),
+            );
+        }
+        if let Some(controls) = controls {
+            layers = layers.push(controls);
+        }
+        let x = container(iced::widget::opaque(floating))
             .padding(Padding::from(12).top(54).bottom(bottom))
             .width(Fill)
             .height(Fill);
         layers = layers.push(if docked { x.align_bottom(Fill) } else { x })
     }
+
     layers.push(attribution(a)).into()
 }
 fn header(a: &Maps, gutter: f32) -> El<'_> {
@@ -839,4 +850,22 @@ fn shortcuts() -> El<'static> {
         }
     }
     all.into()
+}
+
+fn shows_map_controls(panel: Panel) -> bool {
+    !matches!(panel, Panel::About | Panel::Shortcuts)
+}
+
+#[cfg(test)]
+mod controls_visibility_tests {
+    use super::*;
+
+    #[test]
+    fn zoom_controls_stay_visible_when_find_popup_is_open() {
+        assert!(shows_map_controls(Panel::Map));
+        assert!(shows_map_controls(Panel::Find));
+        assert!(shows_map_controls(Panel::Layers));
+        assert!(!shows_map_controls(Panel::About));
+        assert!(!shows_map_controls(Panel::Shortcuts));
+    }
 }
