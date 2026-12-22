@@ -6,7 +6,10 @@ use crate::{
     net,
 };
 use enzui_core::semantics::{Role, Semantics};
-use enzui_widgets::focus_button::{FocusStatus, focus_button_maybe};
+use enzui_widgets::{
+    focus_button::{FocusStatus, focus_button_maybe},
+    theme_lookup::palette,
+};
 use iced::{
     Color, Element, Font, Length, Rectangle, Renderer, Size, Theme, Vector,
     advanced::{
@@ -17,7 +20,8 @@ use iced::{
     widget::{button, column, text},
 };
 type Paragraph = text::State<<Renderer as glyph::Renderer>::Paragraph>;
-struct Label(&'static str);
+/// A credit and whether it lies on the street map, which stays light in Dark.
+struct Label(&'static str, bool);
 impl Widget<Msg, Theme, Renderer> for Label {
     fn tag(&self) -> tree::Tag {
         tree::Tag::of::<Paragraph>()
@@ -54,7 +58,7 @@ impl Widget<Msg, Theme, Renderer> for Label {
         &self,
         tree: &Tree,
         renderer: &mut Renderer,
-        _: &Theme,
+        theme: &Theme,
         style: &renderer::Style,
         layout: layout::Layout,
         _: mouse::Cursor,
@@ -62,15 +66,18 @@ impl Widget<Msg, Theme, Renderer> for Label {
     ) {
         let run = tree.state.downcast_ref::<Paragraph>().raw();
         let bounds = layout.bounds();
+        let halo = if palette(theme).is_dark() && !self.1 {
+            Color::from_rgba8(0, 0, 0, 0.7)
+        } else {
+            Color::from_rgba8(255, 255, 255, 0.91)
+        };
         for (x, y) in [(0.85, 0.), (-0.85, 0.), (0., 0.85), (0., -0.85)] {
             text::draw(
                 renderer,
                 style,
                 bounds + Vector::new(x, y),
                 run,
-                text::Style {
-                    color: Some(Color::from_rgba8(255, 255, 255, 0.91)),
-                },
+                text::Style { color: Some(halo) },
                 viewport,
             )
         }
@@ -84,13 +91,18 @@ impl Widget<Msg, Theme, Renderer> for Label {
         );
     }
 }
-fn link(label: &'static str, id: &'static str, action: Option<Msg>) -> Element<'static, Msg> {
+fn link(
+    label: &'static str,
+    id: &'static str,
+    street_map: bool,
+    action: Option<Msg>,
+) -> Element<'static, Msg> {
     let enabled = action.is_some();
     let semantics = Semantics::new(Role::Link)
         .label(label)
         .disabled(!enabled)
         .default_action();
-    focus_button_maybe(Element::new(Label(label)), action)
+    focus_button_maybe(Element::new(Label(label, street_map)), action)
         .id(iced::advanced::widget::Id::new(id))
         .padding([5, 3])
         .content_text(label)
@@ -98,12 +110,14 @@ fn link(label: &'static str, id: &'static str, action: Option<Msg>) -> Element<'
         .underline(move |status, pointer| {
             enabled && (pointer || matches!(status, FocusStatus::Focused | FocusStatus::Pressed))
         })
-        .style_focus(|_, s| {
+        .style_focus(move |t, s| {
             let v = match s {
                 FocusStatus::Focused | FocusStatus::Pressed => 24,
                 FocusStatus::Hovered => 43,
                 _ => 69,
             };
+            let light = palette(t).is_dark() && !street_map;
+            let v = if light { 255 - v } else { v };
             button::Style {
                 text_color: Color::from_rgb8(v, v, v),
                 ..Default::default()
@@ -118,6 +132,9 @@ pub(crate) fn osm_visible(a: &Maps) -> bool {
     {
         return true;
     }
+    street_map_visible(a)
+}
+fn street_map_visible(a: &Maps) -> bool {
     if !a.tiles.has_raster() {
         return false;
     }
@@ -143,18 +160,30 @@ pub(crate) fn links(a: &Maps) -> Element<'static, Msg> {
             Msg::About
         })
     };
+    let street_map = street_map_visible(a);
     let mut c = column![].align_x(iced::Alignment::End);
     if osm_visible(a) {
-        c = c.push(link("© OpenStreetMap contributors", "osm", source(true)));
+        c = c.push(link(
+            "© OpenStreetMap contributors",
+            "osm",
+            street_map,
+            source(true),
+        ));
     } else if a.view.z <= 7 {
         c = c.push(link(
             "Natural Earth",
             "earth",
+            false,
             available.then_some(Msg::About),
         ));
     }
     if a.tfl() {
-        c = c.push(link("Powered by TfL Open Data", "tfl", source(false)))
+        c = c.push(link(
+            "Powered by TfL Open Data",
+            "tfl",
+            street_map,
+            source(false),
+        ))
     }
     c.into()
 }
