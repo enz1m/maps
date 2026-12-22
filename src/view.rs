@@ -99,7 +99,10 @@ fn icon<'a>(
     let label = label.into();
     enz_toolbar_icon(glyph, m)
         .aria_label(label.to_owned())
-        .tooltip(label.to_owned())
+        .tooltip(match glyph {
+            "plus" | "minus" | "search" => "",
+            _ => &label,
+        })
         .enabled(enabled)
         .id(Id::new(id))
         .into_element()
@@ -544,7 +547,7 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
         top = top.push(
             enz_toolbar_icon("chevron-left", Msg::Back)
                 .aria_label(tr("Back"))
-                .tooltip(tr("Back"))
+                .tooltip("")
                 .size(30., 16.)
                 .hover_fill_inset(2.)
                 .id(Id::new("back"))
@@ -556,7 +559,7 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
             "maps-close-header",
             &[("header", header.clone().into())],
         ))
-        .tooltip(tr("Close"))
+        .tooltip("")
         .size(30., 16.)
         .hover_fill_inset(2.)
         .id(Id::new("hide"))
@@ -607,11 +610,13 @@ fn sheet(a: &Maps) -> El<'_> {
         Panel::Find => {
             let action = if a.request.is_some() {
                 enz_toolbar_icon("x", Msg::Cancel)
-                    .label(tr("Cancel place search"))
+                    .aria_label(tr("Cancel place search"))
+                    .tooltip("")
                     .id(Id::new("cancel"))
             } else {
                 enz_toolbar_icon("search", Msg::Submit)
-                    .label(tr("Search for this public place"))
+                    .aria_label(tr("Search for this public place"))
+                    .tooltip("")
                     .id(Id::new("submit"))
             }
             .size(30., 16.)
