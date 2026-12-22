@@ -451,7 +451,7 @@ fn body(a: &Maps) -> El<'_> {
         } else {
             floating
         };
-        if a.panel == Panel::Find {
+        if dismisses_on_outside_click(a.panel) {
             layers = layers.push(
                 iced::widget::mouse_area(Space::new().width(Fill).height(Fill)).on_press(Msg::Hide),
             );
@@ -856,6 +856,10 @@ fn shows_map_controls(panel: Panel) -> bool {
     !matches!(panel, Panel::About | Panel::Shortcuts)
 }
 
+fn dismisses_on_outside_click(panel: Panel) -> bool {
+    matches!(panel, Panel::Find | Panel::Results)
+}
+
 #[cfg(test)]
 mod controls_visibility_tests {
     use super::*;
@@ -867,5 +871,14 @@ mod controls_visibility_tests {
         assert!(shows_map_controls(Panel::Layers));
         assert!(!shows_map_controls(Panel::About));
         assert!(!shows_map_controls(Panel::Shortcuts));
+    }
+
+    #[test]
+    fn search_and_results_popups_dismiss_on_outside_click() {
+        assert!(dismisses_on_outside_click(Panel::Find));
+        assert!(dismisses_on_outside_click(Panel::Results));
+        assert!(!dismisses_on_outside_click(Panel::Map));
+        assert!(!dismisses_on_outside_click(Panel::Detail));
+        assert!(!dismisses_on_outside_click(Panel::Route));
     }
 }
