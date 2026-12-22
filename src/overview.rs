@@ -6,6 +6,9 @@ use iced::{
 };
 use std::sync::OnceLock;
 
+/// The closest zoom at which the built-in overview is still drawn.
+pub const MAX_ZOOM: u8 = 7;
+
 pub fn region(input: &str) -> Option<(Coord, u8)> {
     let input = input.trim();
     if !input.is_ascii()

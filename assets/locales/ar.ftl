@@ -152,7 +152,6 @@ maps-stop-downloads = إيقاف تنزيل الخرائط
 maps-downloads-disabled = تنزيل الخرائط معطل
 maps-open-pin-online-consent = افتح الأماكن العامة فقط. يرسل هذا المنطقة المرئية إلى OpenStreetMap ويبقي تنزيل الخرائط مفعلاً.
 maps-open-offline = فتح دون اتصال
-maps-search-pr-privacy = ابحث عن أماكن عامة باستخدام Photon. تحتفظ النتيجة المختارة بمستوى التكبير وإعدادات الخريطة.
 maps-about-osm-legal = الخرائط وPhoton: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = لا تحديد موقع تلقائي عبر GPS أو IP. البحث والطبقات عند الطلب فقط. Photon عرض تجريبي مشترك للاستخدام العرضي. ذاكرة خرائط خاصة 25 MiB. إعادة الاستخدام: حتى 7 أيام. قد تبقى ملفات أقدم لإعادة التحقق. يحفظ Maps آخر مركز وتكبير وتفضيلات الطلب على هذا الكمبيوتر. نظرة عامة دون اتصال: Natural Earth 1:110m (ملك عام). حدود الدول تقريبية وقد تكون متنازعًا عليها.

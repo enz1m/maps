@@ -352,6 +352,29 @@ impl Maps {
         self.route_frame = None;
         self.selected = None
     }
+    /// How close to look at a found place: all of it in view, and no further
+    /// out than now when it already is.
+    fn zoom_for(&self, place: &Item) -> u8 {
+        const CLOSEST: u8 = 17;
+        // Without the street map there is nothing to see any closer.
+        let limit = |zoom: u8| {
+            if self.opened && !self.disabled {
+                zoom
+            } else {
+                zoom.min(crate::overview::MAX_ZOOM)
+            }
+        };
+        let whole = match (place.bounds, place.pos) {
+            (Some(bounds), Some(middle)) => Some(bounds.level(&self.view, middle)),
+            // Cities and larger places have a usual size.
+            _ => (place.zoom <= crate::data::CITY_ZOOM).then_some(place.zoom),
+        };
+        match whole {
+            Some(whole) if whole < self.view.z || place.bounds.is_none() => limit(whole),
+            Some(whole) => limit(whole.min(CLOSEST)).max(self.view.z),
+            None => limit(place.zoom).max(self.view.z),
+        }
+    }
     fn place(&mut self, c: Coord, z: u8) {
         self.view.center = c;
         self.view.z = z;
@@ -602,6 +625,12 @@ impl Maps {
             Msg::Tiles(on) if !self.disabled => {
                 self.opened = on;
                 self.asked = true;
+                // A place found on the overview gets its close look now.
+                if let Some(place) = &self.selected
+                    && place.pos == Some(self.view.center)
+                {
+                    self.view.z = self.zoom_for(place).max(self.view.z);
+                }
                 self.sync();
             }
             Msg::Find => {
@@ -652,7 +681,7 @@ impl Maps {
                         self.open(Panel::Map);
                         self.clear();
                         self.query.clear();
-                        self.place(c, self.view.z);
+                        self.place(c, self.zoom_for(&p));
                         self.selected = Some(p);
                         return focus("find");
                     }

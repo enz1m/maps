@@ -1,5 +1,5 @@
 //! Two explicit place/information services. Input only ever influences a coded parameter.
-use crate::geo::{Coord, metres};
+use crate::geo::{Coord, RouteFrame, metres};
 use jiff::{Timestamp, tz::TimeZone};
 use serde_json::Value as V;
 use std::collections::HashSet;
@@ -191,6 +191,10 @@ pub struct Item {
     pub detail: String,
     pub pos: Option<Coord>,
     pub locality: bool,
+    /// The usual zoom for this kind of place, when its bounds are unknown.
+    pub zoom: u8,
+    /// How far the place reaches, when the search says so.
+    pub bounds: Option<RouteFrame>,
     pub stop: Option<String>,
     pub legs: Vec<Leg>,
     pub expiry: Option<i64>,
@@ -241,6 +245,31 @@ fn join(parts: impl IntoIterator<Item = Option<String>>, sep: &str) -> String {
 }
 fn xy(v: &V) -> Option<Coord> {
     Coord::checked(v.get(1)?.as_f64()?, v.get(0)?.as_f64()?)
+}
+/// The usual zoom for a city.
+pub const CITY_ZOOM: u8 = 12;
+
+/// The usual zoom for a place whose size is unknown.
+fn kind_zoom(kind: &str) -> u8 {
+    match kind {
+        "country" => 5,
+        "state" => 7,
+        "county" => 9,
+        "city" => CITY_ZOOM,
+        "district" => 14,
+        "street" => 16,
+        "house" => 17,
+        _ => 15,
+    }
+}
+/// Photon gives bounds as west, north, east, south. A country with land on
+/// both sides of the dateline reports nearly the whole world, which says
+/// nothing about where to look.
+fn bounds(v: &V) -> Option<RouteFrame> {
+    let side = |i: usize| v.get(i)?.as_f64();
+    let (west, north, east, south) = (side(0)?, side(1)?, side(2)?, side(3)?);
+    ((0. ..180.).contains(&(east - west)) && north >= south).then_some(())?;
+    RouteFrame::new([Coord::checked(north, west)?, Coord::checked(south, east)?])
 }
 fn caption(s: &str) -> String {
     let mut it = s.chars();
@@ -299,6 +328,8 @@ fn osm(v: &V, q: &Query) -> Option<Item> {
         detail,
         pos: Some(c),
         locality,
+        zoom: p["type"].as_str().map_or(15, kind_zoom),
+        bounds: bounds(&p["extent"]),
         ..Item::default()
     })
 }

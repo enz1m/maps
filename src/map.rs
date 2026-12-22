@@ -237,7 +237,9 @@ impl canvas::Program<Msg> for Base<'_> {
         let mut base = Frame::new(renderer, bounds.size());
         let dark = palette(theme).is_dark();
         let layout = v.layout();
-        if v.z <= 7 && layout.iter().any(|(k, _)| a.tiles.image(*k).is_none()) {
+        if v.z <= crate::overview::MAX_ZOOM
+            && layout.iter().any(|(k, _)| a.tiles.image(*k).is_none())
+        {
             crate::overview::draw(
                 &mut base,
                 v,

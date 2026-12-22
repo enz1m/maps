@@ -169,9 +169,7 @@ pub(crate) fn tr(source: &str) -> String {
             "maps-open-pin-online-consent"
         }
         "Open offline" => "maps-open-offline",
-        "Search public places with Photon. Selecting a result keeps your zoom and tile settings." => {
-            "maps-search-pr-privacy"
-        }
+        "Search public places with Photon." => "maps-search-hint",
         "Tiles and Photon: © OpenStreetMap contributors, ODbL.\nopenstreetmap.org/copyright" => {
             "maps-about-osm-legal"
         }

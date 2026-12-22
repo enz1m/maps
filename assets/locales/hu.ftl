@@ -141,7 +141,6 @@ maps-stop-downloads = Térképletöltések leállítása
 maps-downloads-disabled = Térképletöltések letiltva
 maps-open-pin-online-consent = Csak nyilvános helyeket nyiss meg. Ez elküldi a látható területet az OpenStreetMapnek, és engedélyezve hagyja a térképletöltéseket.
 maps-open-offline = Megnyitás offline
-maps-search-pr-privacy = Keress nyilvános helyeket a Photonnal. Az eredmény megőrzi a nagyítást és a térképbeállításokat.
 maps-about-osm-legal = Csempék és Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Nincs automatikus GPS- vagy IP-helymeghatározás. Keresés és rétegek csak kérésre. A Photon közös, alkalmi használatra szánt demo. 25 MiB privát csempegyorsítótár. Újrafelhasználás: legfeljebb 7 nap. Régebbi fájlok újraérvényesítésre maradhatnak. A Maps az utolsó középpontot, nagyítást és kérési beállításokat ezen a számítógépen tárolja. Offline áttekintés: Natural Earth 1:110m (közkincs). Az országhatárok hozzávetőlegesek és vitatottak lehetnek.

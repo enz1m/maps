@@ -169,7 +169,7 @@ pub(crate) fn links(a: &Maps) -> Element<'static, Msg> {
             street_map,
             source(true),
         ));
-    } else if a.view.z <= 7 {
+    } else if a.view.z <= crate::overview::MAX_ZOOM {
         c = c.push(link(
             "Natural Earth",
             "earth",

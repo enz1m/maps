@@ -143,7 +143,6 @@ maps-stop-downloads = 地図のダウンロードを停止する
 maps-downloads-disabled = 地図のダウンロードが無効になっています
 maps-open-pin-online-consent = 公開されているのは公共の場所のみです。これにより、表示エリアが OpenStreetMap に送信され、マップのダウンロードが有効なままになります。
 maps-open-offline = オフラインで開く
-maps-search-pr-privacy = Photon を使用して公共の場所を検索します。結果を選択すると、ズームとタイルの設定が維持されます。
 maps-about-osm-legal = タイルと Photon: © OpenStreetMap 寄稿者、ODbL。
     openstreetmap.org/copyright
 maps-about-privacy-overview = 自動 GPS または IP ロケーションはありません。検索とレイヤーは、要求された場合にのみ実行されます。 Photon は、時折使用するための共有デモです。 25 MiB プライベート タイル キャッシュ。再利用: 最長 7 日間。古いファイルは再検証のために残される場合があります。マップでは、最後に行った中心、ズーム、リクエストの設定がこのコンピューターに保存されます。オフラインの概要: Natural Earth 1:110m (パブリック ドメイン)。国境はおおよそのものであり、異論がある可能性があります。

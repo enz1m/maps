@@ -642,7 +642,7 @@ fn sheet(a: &Maps) -> El<'_> {
             {
                 all = all.push(results(a))
             } else {
-                all=all.push(sub(tr("Search public places with Photon. Selecting a result keeps your zoom and tile settings.")))
+                all = all.push(sub(tr("Search public places with Photon.")))
             }
         }
         Panel::Layers => {

@@ -147,7 +147,6 @@ maps-stop-downloads = Zatrzymaj pobieranie map
 maps-downloads-disabled = Pobieranie map wyłączone
 maps-open-pin-online-consent = Otwieraj tylko miejsca publiczne. To wysyła widoczny obszar do OpenStreetMap i pozostawia pobieranie map włączone.
 maps-open-offline = Otwórz offline
-maps-search-pr-privacy = Wyszukuj miejsca publiczne za pomocą Photon. Wynik zachowuje powiększenie i ustawienia mapy.
 maps-about-osm-legal = Kafelki i Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Brak automatycznej lokalizacji GPS lub IP. Wyszukiwanie i warstwy tylko na żądanie. Photon to wspólne demo do okazjonalnego użytku. 25 MiB prywatnej pamięci podręcznej kafelków. Ponowne użycie: do 7 dni. Starsze pliki mogą pozostać do rewalidacji. Maps zapisuje ostatni środek, powiększenie i preferencje żądań na tym komputerze. Przegląd offline: Natural Earth 1:110m (domena publiczna). Granice państw są przybliżone i mogą być sporne.

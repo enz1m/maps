@@ -141,7 +141,7 @@ maps-stop-downloads = Stop map downloads
 maps-downloads-disabled = Map downloads disabled
 maps-open-pin-online-consent = Only open public places. This sends the visible area to OpenStreetMap and keeps map downloads enabled.
 maps-open-offline = Open offline
-maps-search-pr-privacy = Search public places with Photon. Selecting a result keeps your zoom and tile settings.
+maps-search-hint = Search public places with Photon.
 maps-about-osm-legal = Tiles and Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = No automatic GPS or IP location. Search and layers run only when requested. Photon is a shared demo for occasional use. 25 MiB private tile cache. Reuse: up to 7 days. Older files may remain for revalidation. Maps saves your last center, zoom and request preferences on this computer. Offline overview: Natural Earth 1:110m (public domain). Country borders are approximate and may be disputed.

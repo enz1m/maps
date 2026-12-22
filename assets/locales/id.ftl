@@ -143,7 +143,6 @@ maps-stop-downloads = Hentikan pengunduhan peta
 maps-downloads-disabled = Unduhan peta dinonaktifkan
 maps-open-pin-online-consent = Hanya buka tempat umum. Ini mengirimkan area yang terlihat ke OpenStreetMap dan tetap mengaktifkan pengunduhan peta.
 maps-open-offline = Buka offline
-maps-search-pr-privacy = Cari tempat umum dengan Photon. Memilih hasil akan mempertahankan pengaturan zoom dan ubin Anda.
 maps-about-osm-legal = Ubin dan Photon: © OpenStreetMap kontributor, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Tidak ada GPS atau lokasi IP otomatis. Pencarian dan lapisan hanya dijalankan jika diminta. Photon adalah demo bersama untuk penggunaan sesekali. 25 MiB cache ubin pribadi. Penggunaan kembali: hingga 7 hari. File lama mungkin masih tersisa untuk divalidasi ulang. Maps menyimpan pusat terakhir Anda, memperbesar dan meminta preferensi di komputer ini. Ikhtisar offline: Bumi Alami 1:110m (domain publik). Batas negara hanya merupakan perkiraan dan dapat diperdebatkan.

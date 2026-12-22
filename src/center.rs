@@ -268,13 +268,8 @@ impl Maps {
                 if let Some(end_coord) = to_coord {
                     self.selected = Some(Item {
                         name: dest.clone(),
-                        brief: String::new(),
-                        detail: String::new(),
                         pos: Some(end_coord),
-                        locality: false,
-                        stop: None,
-                        legs: Vec::new(),
-                        expiry: None,
+                        ..Item::default()
                     });
                     let t1 = self.update(Msg::End);
                     let t2 = self.update(Msg::Plan);

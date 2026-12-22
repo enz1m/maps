@@ -130,6 +130,41 @@ fn mercator_roundtrip_dateline_and_poles() {
     assert!((v.center.lat - geo::EDGE).abs() < 1e-9)
 }
 #[test]
+fn choosing_a_place_shows_all_of_it() {
+    let body = br#"{"type":"FeatureCollection","features":[
+        {"geometry":{"type":"Point","coordinates":[1.888,46.603]},"properties":{"name":"France","type":"country","osm_value":"country","extent":[-178.387,51.305,172.305,-50.218]}},
+        {"geometry":{"type":"Point","coordinates":[-6.260,53.349]},"properties":{"name":"Dublin","type":"city","osm_value":"city","extent":[-6.387,53.410,-6.114,53.298]}},
+        {"geometry":{"type":"Point","coordinates":[-0.1276,51.5034]},"properties":{"name":"10 Downing Street","type":"house","osm_value":"government","extent":[-0.1278,51.5037,-0.1273,51.5033]}},
+        {"geometry":{"type":"Point","coordinates":[-6.259,53.341]},"properties":{"name":"Grafton Street","type":"street","osm_value":"pedestrian"}}]}"#;
+    let mut query = Query::at(Kind::Search, LONDON);
+    query.input = "Place".into();
+    let list = data::parse(query, body, 0).unwrap();
+    for (index, start, expected) in [
+        (0, 2, 5),
+        (1, 2, 11),
+        (2, 2, 17),
+        (3, 2, 16),
+        (0, 16, 5),
+        (1, 16, 11),
+        (2, 19, 19),
+        (3, 18, 18),
+    ] {
+        let mut a = init(true, None);
+        a.view.size = app::SIZE;
+        a.view.z = start;
+        a.opened = true;
+        a.list = Some(list.clone());
+        send(&mut a, Msg::Choose(index));
+        assert_eq!(a.z(), expected, "{}", list.items[index].name);
+    }
+    let mut a = init(true, None);
+    a.list = Some(list);
+    send(&mut a, Msg::Choose(2));
+    assert_eq!(a.z(), crate::overview::MAX_ZOOM);
+    send(&mut a, Msg::Tiles(true));
+    assert_eq!(a.z(), 17);
+}
+#[test]
 fn endpoints_and_rejected_inputs() {
     assert_eq!(
         net::tile_url(Tile { z: 3, x: 2, y: 4 }).unwrap(),

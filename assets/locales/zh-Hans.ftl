@@ -141,7 +141,6 @@ maps-stop-downloads = 停止地图下载
 maps-downloads-disabled = 地图下载已禁用
 maps-open-pin-online-consent = 仅打开公共场所。这会向 OpenStreetMap 发送可见区域，并保持地图下载开启。
 maps-open-offline = 离线打开
-maps-search-pr-privacy = 使用 Photon 搜索公共场所。选择结果会保留缩放和切片设置。
 maps-about-osm-legal = 切片和 Photon：© OpenStreetMap 贡献者，ODbL。
     openstreetmap.org/copyright
 maps-about-privacy-overview = 不自动使用 GPS 或 IP 定位。搜索和图层仅在请求时运行。Photon 是供偶尔使用的共享演示。25 MiB 私密切片缓存，最长复用 7 天。较早的文件可能保留用于重新验证。地图会在此电脑保存上次的中心位置、缩放和请求偏好。离线概览：Natural Earth 1:110m（公有领域）。国界为近似边界，可能存在争议。

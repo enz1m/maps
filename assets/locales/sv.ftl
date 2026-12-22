@@ -141,7 +141,6 @@ maps-stop-downloads = Stoppa kartnedladdningar
 maps-downloads-disabled = Kartnedladdningar inaktiverade
 maps-open-pin-online-consent = Öppna endast offentliga platser. Detta skickar det synliga området till OpenStreetMap och lämnar kartnedladdningar aktiverade.
 maps-open-offline = Öppna offline
-maps-search-pr-privacy = Sök offentliga platser med Photon. Resultatet behåller zoom och kartinställningar.
 maps-about-osm-legal = Brickor och Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Ingen automatisk GPS- eller IP-positionering. Sökning och lager endast på begäran. Photon är en delad demo för tillfällig användning. 25 MiB privat brickcache. Återanvändning: upp till 7 dagar. Äldre filer kan finnas kvar för omvalidering. Maps sparar senaste centrum, zoom och förfrågningsinställningar på den här datorn. Offlineöversikt: Natural Earth 1:110m (allmän egendom). Landgränser är ungefärliga och kan vara omtvistade.

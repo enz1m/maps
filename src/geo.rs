@@ -256,7 +256,7 @@ impl View {
 }
 
 // London journeys do not cross the dateline. Measure once at z1, not on every resize.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct RouteFrame {
     center: Coord,
     width: f64,
@@ -287,6 +287,7 @@ impl RouteFrame {
     pub fn fit(self, view: &mut View, max_zoom: u8, sheet: Option<(f32, f32)>) {
         // Keep marker heads below the titlebar and clear the right rail and bottom shortcuts.
         let (left, right, top, bottom) = (28., 80., 122., 132.);
+        let max_zoom = max_zoom.min(17);
         let mut options = vec![(left, bottom)];
         if let Some((width, covered)) = sheet.filter(|(w, h)| w.is_finite() && h.is_finite()) {
             options = vec![
@@ -311,6 +312,16 @@ impl RouteFrame {
         view.z = z;
         view.pan((left - right) / 2., (top - bottom) / 2.);
     }
+    /// The closest zoom that shows all of it with `middle` in the middle.
+    pub fn level(self, view: &View, middle: Coord) -> u8 {
+        let ((x, y), (cx, cy)) = (middle.pixel(1), self.center.pixel(1));
+        Self {
+            width: self.width + 2. * (x - cx).abs(),
+            height: self.height + 2. * (y - cy).abs(),
+            ..self
+        }
+        .zoom(view, MAX_Z, 40., 40., 64., 64.)
+    }
     /// Whether the route, with room for its markers, runs under a bottom-left
     /// `sheet` of the given width and covered height.
     pub fn under(self, view: &View, (width, covered): (f32, f32)) -> bool {
@@ -325,7 +336,7 @@ impl RouteFrame {
     fn zoom(self, view: &View, max_zoom: u8, left: f32, right: f32, top: f32, bottom: f32) -> u8 {
         let width = (view.size.width - left - right).max(1.) as f64;
         let height = (view.size.height - top - bottom).max(1.) as f64;
-        let mut z = max_zoom.clamp(MIN_Z, 17);
+        let mut z = max_zoom.clamp(MIN_Z, MAX_Z);
         while z > MIN_Z {
             let scale = 2f64.powi(i32::from(z) - 1);
             if self.width * scale <= width && self.height * scale <= height {

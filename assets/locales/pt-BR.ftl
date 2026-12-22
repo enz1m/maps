@@ -141,7 +141,6 @@ maps-stop-downloads = Parar downloads de mapas
 maps-downloads-disabled = Downloads de mapas desativados
 maps-open-pin-online-consent = Abra apenas lugares públicos. Isso envia a área visível para OpenStreetMap e mantém os downloads de mapas ativados.
 maps-open-offline = Abrir offline
-maps-search-pr-privacy = Pesquise lugares públicos com Photon. O resultado mantém zoom e configurações do mapa.
 maps-about-osm-legal = Tiles e Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Sem localização automática por GPS ou IP. Pesquisa e camadas apenas quando solicitado. Photon é uma demo compartilhada para uso ocasional. Cache privado de tiles de 25 MiB. Reutilização: até 7 dias. Arquivos mais antigos podem permanecer para revalidação. Maps salva último centro, zoom e preferências de solicitação neste computador. Visão offline: Natural Earth 1:110m (domínio público). As fronteiras são aproximadas e podem ser disputadas.
