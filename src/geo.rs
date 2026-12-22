@@ -151,7 +151,10 @@ impl View {
         if !p.x.is_finite() || !p.y.is_finite() {
             return;
         }
-        let z = self.z.saturating_add_signed(step).clamp(MIN_Z, MAX_Z);
+        let z = self
+            .z
+            .saturating_add_signed(step)
+            .clamp(self.min_z(), MAX_Z);
         if z == self.z {
             return;
         }
@@ -160,6 +163,22 @@ impl View {
         self.z = z;
         let (x, y) = c.pixel(z);
         self.center = Coord::unproject(x + (m.x - p.x) as f64, y + (m.y - p.y) as f64, z)
+    }
+    /// The lowest zoom at which the world still covers the view's height.
+    pub fn min_z(self) -> u8 {
+        (MIN_Z..MAX_Z)
+            .find(|z| world(*z) >= f64::from(self.size.height))
+            .unwrap_or(MAX_Z)
+    }
+    /// Keeps the edges of the world out of the view.
+    pub fn settle(&mut self) {
+        self.z = self.z.max(self.min_z());
+        let (x, y) = self.center.pixel(self.z);
+        let half = f64::from(self.size.height) / 2.;
+        let inside = y.clamp(half, (world(self.z) - half).max(half));
+        if inside != y {
+            self.center = Coord::unproject(x, inside, self.z);
+        }
     }
     fn bounds(self, ox: f64, oy: f64) -> Grid {
         Grid {

@@ -2,7 +2,7 @@
 use crate::{
     app::{Maps, Msg, Panel},
     data::{Kind, local},
-    geo::{MAX_Z, MIN_Z},
+    geo::MAX_Z,
     i18n::{self, tr},
     map::Map,
 };
@@ -305,7 +305,7 @@ fn body(a: &Maps) -> El<'_> {
                         tr("Zoom out"),
                         "minus",
                         Msg::Zoom(-1, None),
-                        a.z() > MIN_Z
+                        a.z() > a.view.min_z()
                     )
                 ]
                 .spacing(2),

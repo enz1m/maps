@@ -304,6 +304,7 @@ impl Maps {
         if self.restoring {
             return;
         }
+        self.view.settle();
         self.journal.record(crate::prefs::State::current(
             self.view,
             self.online,

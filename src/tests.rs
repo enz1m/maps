@@ -141,7 +141,13 @@ fn focal_point_and_zoom_limits() {
     v.zoom(100, p);
     assert_eq!(v.z, 19);
     v.zoom(-100, p);
-    assert_eq!(v.z, 1);
+    v.pan(0., -1.0e9);
+    v.settle();
+    let south = Coord {
+        lat: -geo::EDGE,
+        lon: 0.,
+    };
+    assert!(v.screen(south).y >= v.size.height - 0.5);
     let before = v.center;
     v.pan(f32::NAN, 0.);
     assert_eq!(v.center, before)
