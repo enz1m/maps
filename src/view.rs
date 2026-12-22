@@ -841,7 +841,7 @@ fn results(a: &Maps) -> El<'_> {
             ],
         ))
         .outer_gutter(0.)
-        .row_height(48.)
+        .row_height(px(48.))
         .content_padding(5.)
         .reduced_motion(a.reduced || a.themes.theme().motion.reduced_motion)
         .id(Id::from(format!("item-{i}")))
