@@ -747,6 +747,7 @@ fn startup_permissions_restore_without_implicit_consent() {
             zoom: 15,
             online,
             tiles,
+            asked: tiles,
         };
         send(
             &mut a,

@@ -90,6 +90,8 @@ pub struct Maps {
     pub query: String,
     pub notice: Option<String>,
     pub online: bool,
+    /// Whether the question about the detailed map was answered.
+    pub asked: bool,
     pub disabled: bool,
     pub opened: bool,
     pub restoring: bool,
@@ -179,6 +181,7 @@ impl Maps {
                 query: String::new(),
                 notice: None,
                 online: true,
+                asked: false,
                 disabled,
                 opened: false,
                 pending: None,
@@ -309,6 +312,7 @@ impl Maps {
             self.view,
             self.online,
             self.opened,
+            self.asked,
         ));
         if self.pending.is_some() && self.focused {
             return;
@@ -503,6 +507,7 @@ impl Maps {
                 self.view.z = journal.latest.zoom;
                 self.opened = journal.latest.tiles;
                 self.online = journal.latest.online;
+                self.asked = journal.latest.asked;
                 self.anchor = Some(self.view.center);
                 self.journal = journal;
                 self.tiles = Tiles::prepared(path);
@@ -596,6 +601,7 @@ impl Maps {
             }
             Msg::Tiles(on) if !self.disabled => {
                 self.opened = on;
+                self.asked = true;
                 self.sync();
             }
             Msg::Find => {

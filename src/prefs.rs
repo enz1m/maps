@@ -21,14 +21,17 @@ pub struct State {
     pub zoom: u8,
     pub online: bool,
     pub tiles: bool,
+    /// Whether the question about the detailed map was answered.
+    pub asked: bool,
 }
 impl State {
-    pub fn current(view: View, online: bool, tiles: bool) -> Self {
+    pub fn current(view: View, online: bool, tiles: bool, asked: bool) -> Self {
         Self {
             center: view.center,
             zoom: view.z,
             online,
             tiles,
+            asked,
         }
     }
     pub fn first(locales: [Option<String>; 3]) -> Self {
@@ -43,6 +46,7 @@ impl State {
             zoom,
             online: true,
             tiles: false,
+            asked: false,
         }
     }
     fn decode(raw: &[u8], mut fallback: Self) -> Self {
@@ -68,12 +72,13 @@ impl State {
                 zoom,
                 online: v["online"].as_bool()?,
                 tiles: v["tiles"].as_bool()?,
+                asked: v["asked"] == true || v["tiles"] == true,
             })
         };
         read().unwrap_or(fallback)
     }
     fn bytes(self) -> Vec<u8> {
-        serde_json::json!({"schema":1,"lat":self.center.lat,"lon":self.center.lon,"z":self.zoom,"online":self.online,"tiles":self.tiles}).to_string().into_bytes()
+        serde_json::json!({"schema":1,"lat":self.center.lat,"lon":self.center.lon,"z":self.zoom,"online":self.online,"tiles":self.tiles,"asked":self.asked}).to_string().into_bytes()
     }
 }
 struct Writer {
@@ -249,6 +254,7 @@ mod tests {
             latest.zoom = 14;
             latest.online = false;
             latest.tiles = true;
+            latest.asked = true;
             journal.record(latest);
         }
         assert_eq!(journal.subscription().units(), 1);

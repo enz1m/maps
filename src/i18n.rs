@@ -158,9 +158,13 @@ pub(crate) fn tr(source: &str) -> String {
         "Australia" => "maps-continent-australia",
         "Ctrl+Q   Quit" => "maps-shortcut-quit",
         "Stop map downloads" => "maps-stop-downloads",
-        "Load OSM tiles" => "maps-load-osm-tiles",
+        "Show streets and places" => "maps-show-streets",
+        "Show streets and places?" => "maps-question",
+        "Not now" => "maps-not-now",
         "Map downloads disabled" => "maps-downloads-disabled",
-        "Sends visible area · remembers choice" => "maps-download-consent-detail",
+        "The detailed map comes from OpenStreetMap, which sees the areas you look at." => {
+            "maps-question-reason"
+        }
         "Only open public places. This sends the visible area to OpenStreetMap and keeps map downloads enabled." => {
             "maps-open-pin-online-consent"
         }

@@ -10,6 +10,7 @@ use enzui_widgets::{
     action_bar::ActionItem,
     activity_pulse::enz_activity_pulse,
     app_shell::{ShellLayout, ShellTokens, enz_app_shell},
+    banner::{BannerActionEmphasis, BannerTokens, enz_banner},
     button::{ButtonKind as Style, ButtonSize, enz_button},
     icon::{IconTone, enz_icon},
     key_badge::enz_key_badge,
@@ -117,6 +118,29 @@ fn notice<'a>(s: impl Into<String>, act: String, id: &'static str, m: Msg) -> El
         .into_element();
     container(column![sub(s), act].spacing(8)).padding(6).into()
 }
+/// Asks once before the detailed map sends anything.
+fn question<'a>() -> El<'a> {
+    enz_banner(tr("Show streets and places?"))
+        .body(tr(
+            "The detailed map comes from OpenStreetMap, which sees the areas you look at.",
+        ))
+        .icon("map")
+        .tokens(BannerTokens {
+            radius: 14.,
+            padding_x: 16.,
+            padding_y: 14.,
+            gap: 14.,
+            title_size: px(15.),
+            elevation: 3,
+            ..Default::default()
+        })
+        .secondary_action(tr("Not now"), Msg::Tiles(false))
+        .action_text(tr("Show details"))
+        .action_emphasis(BannerActionEmphasis::Suggested)
+        .on_action(Msg::Tiles(true))
+        .id_prefix("maps-question")
+        .into_element()
+}
 pub fn root(a: &Maps) -> El<'_> {
     crate::about::INFO.host(a.about_open, main_view(a), Msg::AppAbout)
 }
@@ -158,12 +182,16 @@ fn main_view(a: &Maps) -> El<'_> {
                 },
                 Msg::Fullscreen,
             ));
-            if a.opened && !a.disabled {
+            if !a.disabled {
                 items.push(ActionItem::icon(
                     "maps.tile-toggle",
                     "map",
-                    tr("Stop map downloads"),
-                    Msg::Tiles(false),
+                    if a.opened {
+                        tr("Stop map downloads")
+                    } else {
+                        tr("Show streets and places")
+                    },
+                    Msg::Tiles(!a.opened),
                 ))
             }
             items.push(ActionItem::icon(
@@ -353,7 +381,11 @@ fn body(a: &Maps) -> El<'_> {
             .center_y(Fill)
     });
     if a.panel == Panel::Map {
-        if let Some(controls) = controls {
+        let asks = a.online && !a.disabled && !a.opened && !a.asked;
+        // In a small window the question would cover part of these buttons.
+        let covered =
+            asks && a.view.size.width < px(620.) + 120. && a.view.size.height < px(260.) + 366.;
+        if let Some(controls) = controls.filter(|_| !covered) {
             layers = layers.push(controls);
         }
         let mut quick = row![
@@ -405,12 +437,7 @@ fn body(a: &Maps) -> El<'_> {
         } else if a.disabled {
             Some(sub(tr("Map downloads disabled")))
         } else if !a.opened {
-            Some(notice(
-                tr("Sends visible area · remembers choice"),
-                tr("Load OSM tiles"),
-                "load",
-                Msg::Tiles(true),
-            ))
+            None
         } else if let Some(e) = a.tiles.message {
             Some(notice(e.message(), tr("Retry map"), "retry", Msg::Retry))
         } else if a.tiles.busy() {
@@ -429,6 +456,16 @@ fn body(a: &Maps) -> El<'_> {
         if let Some(note) = status {
             layers =
                 layers.push(container(surface(note, 6, 14.)).padding(Padding::from(12).top(55)))
+        }
+        if asks {
+            layers = layers.push(
+                container(iced::widget::opaque(
+                    container(question()).width(Length::Fill.max(px(620.))),
+                ))
+                .center_x(Fill)
+                .align_bottom(Fill)
+                .padding(Padding::from(12).bottom(if a.tfl() { 116. } else { 96. })),
+            );
         }
     } else {
         let max_h = (a.view.size.height - if a.tfl() { 118. } else { 98. }).max(200.);
