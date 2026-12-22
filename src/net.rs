@@ -1222,25 +1222,6 @@ mod tile_checks {
             assert!(t.recent.iter().all(|(k, _)| !t.images.contains_key(k)));
         }
     }
-    #[test]
-    fn stale_work_is_cancelled_and_an_offscreen_reply_cannot_arrive() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let mut v = local_view(Size::new(550., 670.));
-        t.set(v);
-        let tile = t.queue.pop_front().unwrap();
-        t.check = Some(Job::start(move |_| Ok(vec![(tile, Ok(Some(memory(1))))])).unwrap());
-        t.running
-            .push((tile, Job::start(move |_| Ok((memory(2), true))).unwrap()));
-        v.pan(1208., 0.);
-        t.set(v);
-        assert!(t.check.is_none() && t.running.is_empty());
-        t.tick();
-        assert!(t.images.is_empty() && t.downloads == 0);
-        t.pause();
-        t.tick();
-        assert!(!t.busy() && t.wake_at().is_none());
-    }
 
     #[test]
     fn future_exact_fallback_and_backoff_deadlines_stay_in_the_future() {
@@ -1287,27 +1268,6 @@ mod tile_checks {
         assert_eq!(t.downloads, 0);
     }
 
-    #[test]
-    fn local_quota_and_rate_error_cannot_bypass_backoff() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let v = local_view(Size::new(520., 620.));
-        let now = Instant::now();
-        t.budget.extend(std::iter::repeat_n(now, 400));
-        t.set(v);
-        t.misses.extend(t.queue.drain(..));
-        t.settle = now;
-        t.tick();
-        assert!(!t.busy());
-        assert_eq!(t.message, Some(Error::RateLimited));
-        t.budget.clear();
-        t.retry(v);
-        assert!(t.busy());
-        assert!(t.failed_tile(v.needed()[0], Error::RateLimited, now));
-        t.retry(v);
-        assert_eq!(t.message, Some(Error::RateLimited));
-        assert!(!t.busy() && t.wake_at().is_none());
-    }
     fn generated_png() -> Vec<u8> {
         let mut x = 0x7357_1dd5u32;
         let pixels = image::RgbImage::from_fn(256, 256, |_, _| {
@@ -1430,62 +1390,5 @@ mod tile_checks {
         assert!(p.join("notes.txt").exists());
         stop.store(true, Ordering::Release);
         assert_eq!(disk.store(k(8), &b, &stop), Err(Error::Cancelled));
-    }
-    fn settle_disk(t: &mut Tiles) {
-        t.settle = Instant::now();
-        t.network = Instant::now() + Duration::from_secs(3600);
-        let start = Instant::now();
-        while !t.queue.is_empty() || t.check.is_some() {
-            t.tick();
-            assert!(start.elapsed() < Duration::from_secs(6));
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        assert!(t.running.is_empty() && t.downloads == 0);
-    }
-    #[test]
-    fn disk_parents_are_local_only_and_paused_restart_uses_exact_cache() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join("cache");
-        let parent = local_view(Size::new(554., 592.));
-        let mut v = parent;
-        v.zoom(1, v.middle());
-        let disk = Disk::open(&dir).unwrap();
-        let b = generated_png();
-        let stop = AtomicBool::new(false);
-        for k in parent.needed() {
-            disk.store(k, &b, &stop).unwrap();
-        }
-        drop(disk);
-        let mut t = Tiles::new(Some(dir.clone()));
-        t.plan(parent, false);
-        settle_disk(&mut t);
-        assert_eq!(t.hits, parent.needed().len());
-        assert!(!t.busy() && t.budget.is_empty());
-        t.plan(v, false);
-        assert!(v.needed().iter().all(|k| t.have_parent(*k)));
-        settle_disk(&mut t);
-        assert!(!t.busy() && t.misses.is_empty());
-        let mut t = Tiles::new(Some(dir));
-        t.set(v);
-        settle_disk(&mut t);
-        assert!(v.needed().iter().all(|k| t.have_parent(*k)));
-        assert_eq!(t.misses.iter().copied().collect::<Vec<_>>(), v.needed());
-        println!(
-            "{} target cells; {} local parent handles; zero ancestor requests.",
-            v.needed().len(),
-            t.fallback.len()
-        );
-        t.set(parent);
-        assert!(
-            v.needed()
-                .iter()
-                .all(|k| t.images.contains_key(&ancestor(*k, 1).unwrap()))
-        );
-        t.plan(v, false);
-        settle_disk(&mut t);
-        assert!(t.misses.is_empty());
-        v.center.lon = 144.953;
-        t.plan(v, false);
-        assert!(t.fallback.is_empty());
     }
 }

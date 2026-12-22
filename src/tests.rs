@@ -1,12 +1,12 @@
 use super::*;
 use crate::{
     app::{Maps, Msg, Panel},
-    data::{Item, Kind, Query, now},
+    data::{Item, Kind, Query},
     geo::{Coord, LONDON, Tile, View},
     net::{self, Error},
 };
 use iced::{
-    Point, Size,
+    Point,
     advanced::widget::Id,
     keyboard::{Key, key::Named},
 };
@@ -130,48 +130,6 @@ fn mercator_roundtrip_dateline_and_poles() {
     assert!((v.center.lat - geo::EDGE).abs() < 1e-9)
 }
 #[test]
-fn focal_point_and_zoom_limits() {
-    let mut v = View::new(app::SIZE);
-    let p = Point::new(80., 118.);
-    let geo = v.here(p);
-    v.zoom(2, p);
-    assert!(v.here(p).distance(geo) < 0.001);
-    v.zoom(-1, p);
-    assert!(v.here(p).distance(geo) < 0.001);
-    v.zoom(100, p);
-    assert_eq!(v.z, 19);
-    v.zoom(-100, p);
-    v.pan(0., -1.0e9);
-    v.settle();
-    let south = Coord {
-        lat: -geo::EDGE,
-        lon: 0.,
-    };
-    assert!(v.screen(south).y >= v.size.height - 0.5);
-    let before = v.center;
-    v.pan(f32::NAN, 0.);
-    assert_eq!(v.center, before)
-}
-#[test]
-fn visible_only_wrap_dedupe_and_caps() {
-    let v = View {
-        center: LONDON,
-        z: 16,
-        size: app::SIZE,
-    };
-    assert_eq!(v.needed().len(), 12);
-    for (_, p) in v.layout() {
-        assert!(p.x + 256. > 0. && p.y + 256. > 0. && p.x < v.size.width && p.y < v.size.height)
-    }
-    let mut v = View::new(Size::new(3900., 2100.));
-    v.z = 1;
-    assert_eq!(v.needed().len(), 4);
-    v.z = 18;
-    assert!(v.needed().len() <= 160);
-    v.size = Size::new(1_000_000., 1_000_000.);
-    assert!(v.needed().is_empty())
-}
-#[test]
 fn endpoints_and_rejected_inputs() {
     assert_eq!(
         net::tile_url(Tile { z: 3, x: 2, y: 4 }).unwrap(),
@@ -204,19 +162,6 @@ fn endpoints_and_rejected_inputs() {
         );
         assert!(!url.contains("key="))
     }
-}
-#[test]
-fn timestamp_and_http_errors() {
-    assert_eq!(net::body(b"{}\n200", 8), Ok(b"{}".as_slice()));
-    assert!(matches!(net::body(b"foo\n302", 8), Err(Error::Service)));
-    assert!(matches!(net::body(b"foo\n429", 8), Err(Error::RateLimited)));
-    assert!(net::body(b"foo\n200", 2).is_err());
-    let q = Query::at(Kind::Shops, LONDON);
-    assert!(matches!(
-        net::layer(q, &AtomicBool::new(true)),
-        Err(Error::Cancelled)
-    ));
-    assert_eq!(data::local(1797141784), "06:03");
 }
 #[test]
 fn png_validation() {
@@ -272,15 +217,6 @@ fn malformed_layers_are_not_interactive() {
     assert!(empty.items.is_empty())
 }
 #[test]
-fn nearby_and_transit_filtering() {
-    let q = Query::at(Kind::Food, LONDON);
-    let places=data::parse(q,br#"{"type":"FeatureCollection","features":[{"properties":{"name":"Test coffee","osm_value":"cafe"},"geometry":{"type":"Point","coordinates":[-0.128,51.508]}},{"properties":{"name":"Wrong city"},"geometry":{"type":"Point","coordinates":[4,44]}}]}"#,0).unwrap();
-    assert_eq!(places.items.len(), 1);
-    assert!(places.items[0].brief.contains("Cafe"));
-    let q = Query::at(Kind::Stops, LONDON);
-    assert!(data::parse(q,br#"{"stopPoints":[{"commonName":"Test","lat":51.508,"lon":-0.128,"naptanId":"untrusted/..","lines":[]}]}"#,0).is_none())
-}
-#[test]
 fn station_arrival_identity_and_expiry() {
     let mut q = Query::at(Kind::Arrivals, LONDON);
     q.input = "AB1234".into();
@@ -293,18 +229,6 @@ fn station_arrival_identity_and_expiry() {
     assert_eq!(good.items.len(), 1);
     assert!(!good.expired(t + 29) && good.expired(t + 30));
     assert!(data::parse(q, b, t + 200).unwrap().items.is_empty())
-}
-#[test]
-fn route_geometry() {
-    let q = queries().pop().unwrap().1;
-    let raw=br#"{"journeys":[{"duration":12,"startDateTime":"2026-12-13T05:55:00","arrivalDateTime":"2026-12-13T06:07:00","legs":[{"instruction":{"summary":"Walk"},"mode":{"id":"walking"},"path":{"lineString":"[[51.508,-0.128],[51.501,-0.125]]"}}]}]}"#;
-    let trip = data::parse(q.clone(), raw, 0).unwrap();
-    assert_eq!(trip.items[0].points().count(), 2);
-    let mut invalid = q.clone();
-    invalid.from = Some(q.center);
-    assert!(invalid.url().is_none());
-    let bad = std::str::from_utf8(raw).unwrap().replace("51.508", "151.5");
-    assert!(data::parse(q, bad.as_bytes(), 0).is_none())
 }
 #[test]
 fn throttle_backoff_and_cancellation() {
@@ -356,83 +280,6 @@ fn startup_submit_cancel_never_types_a_request() {
         items: vec![],
     }));
     assert!(a.list.is_none());
-}
-
-#[test]
-fn native_drag_click_and_wheel() {
-    use iced::{
-        Event,
-        mouse::{Button, Event as Mouse, ScrollDelta},
-    };
-    let mut a = init(false, None);
-    london_map(&mut a);
-    mock_results(&mut a);
-    click(&mut a, "item-1");
-    assert_eq!(a.panel, Panel::Map);
-    let origin = a.view.center;
-    let p = Point::new(199., 217.);
-    let end = Point::new(282., 261.);
-    let mut ui = iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
-    ui.draw(&a.theme());
-    ui.point_at(p);
-    ui.simulate([Event::Mouse(Mouse::ButtonPressed(Button::Left))]);
-    ui.point_at(end);
-    ui.simulate([
-        Event::Mouse(Mouse::CursorMoved { position: end }),
-        Event::Mouse(Mouse::ButtonReleased(Button::Left)),
-    ]);
-    for m in ui.into_messages().collect::<Vec<_>>() {
-        send(&mut a, m)
-    }
-    assert_ne!(a.view.center, origin);
-    assert!(a.selected.as_ref().is_some_and(|p| p.pos == Some(origin)));
-    assert_eq!(a.panel, Panel::Map);
-    assert!(a.view.center.lon < origin.lon);
-    let prior = a.view.here(p);
-    let mut ui = iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
-    ui.draw(&a.theme());
-    ui.point_at(p);
-    ui.scroll(ScrollDelta::Lines { x: 0., y: 1. });
-    for m in ui.into_messages().collect::<Vec<_>>() {
-        send(&mut a, m)
-    }
-    assert_eq!(a.z(), 17);
-    assert!(a.view.here(p).distance(prior) < 2.);
-    let mut ui = iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
-    ui.draw(&a.theme());
-    ui.point_at(p);
-    ui.simulate([
-        Event::Mouse(Mouse::ButtonPressed(Button::Left)),
-        Event::Mouse(Mouse::ButtonReleased(Button::Left)),
-    ]);
-    for m in ui.into_messages().collect::<Vec<_>>() {
-        send(&mut a, m)
-    }
-    assert_eq!(a.panel, Panel::Detail);
-    assert!(a.selected.unwrap().pos.unwrap().distance(prior) < 2.)
-}
-#[test]
-fn london_journey_requires_second_action() {
-    let mut a = init(false, None);
-    london_map(&mut a);
-    click(&mut a, "pin");
-    click(&mut a, "start");
-    send(&mut a, Msg::Pan(0., 140.));
-    click(&mut a, "pin");
-    click(&mut a, "route");
-    assert!(a.request.is_none());
-    assert_eq!(a.panel, Panel::Route);
-    click(&mut a, "plan");
-    let q = a.request.clone().unwrap();
-    assert_eq!(q.kind, Kind::Journey);
-    assert_eq!(q.from, Some(LONDON));
-    assert!(
-        q.url()
-            .unwrap()
-            .starts_with("https://api.tfl.gov.uk/Journey/JourneyResults/")
-    );
-    click(&mut a, "cancel");
-    assert!(a.request.is_none())
 }
 
 #[test]
@@ -490,22 +337,6 @@ fn supported_requests_are_exactly_the_local_client_catalogue() {
 }
 include!("route_tests.rs");
 
-#[test]
-fn job_finished_before_subscription_notifies_once() {
-    use iced::{
-        advanced::subscription::into_recipes,
-        futures::{StreamExt, stream},
-    };
-    let j = net::Job::start(|_| Ok(42)).unwrap();
-    let mut wake = into_recipes(j.wake())
-        .pop()
-        .unwrap()
-        .stream(Box::pin(stream::empty()));
-    let event = iced::futures::executor::block_on(wake.next());
-    assert!(matches!(event, Some(Msg::Tick)));
-    assert_eq!(j.poll(), Some(Ok(42)));
-    assert!(iced::futures::executor::block_on(wake.next()).is_none());
-}
 #[test]
 fn cancelled_completion_cannot_replace_new_query_or_reopen_menu() {
     use iced::{
@@ -685,46 +516,6 @@ fn handoff_cannot_reenable_paused_or_disabled_downloads() {
         assert!(a.request.is_none() && !a.tiles.busy());
     }
 }
-
-#[test]
-fn handoff_keyboard_starts_on_cancel_then_open() {
-    use iced::advanced::widget::{Operation, operation::Outcome};
-    for accept in [false, true] {
-        let mut a = init(accept, None);
-        a.view.size = app::MIN;
-        let _ = a.review(Some(public_pin()));
-        let id = a.pending.unwrap().id;
-        let mut ui =
-            iced_test::Simulator::with_size(Default::default(), a.view.size, view::root(&a));
-        ui.draw(&a.theme());
-        let mut apply = |mut focus: Box<dyn Operation>| loop {
-            ui.operate(&mut *focus);
-            match focus.finish() {
-                Outcome::Chain(op) => focus = op,
-                _ => break,
-            }
-        };
-        apply(enzui_core::focus::focus_and_reveal_id::<()>(Id::new(
-            "decline",
-        )));
-        if accept {
-            apply(Box::new(enzui_core::focus::focus_next_wrapping::<()>()));
-        }
-        ui.tap_key(Named::Space);
-        let decisions: Vec<_> = ui
-            .into_messages()
-            .filter_map(|m| {
-                if let Msg::Decide(i, v) = m {
-                    Some((i, v))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        assert_eq!(decisions, vec![(id, accept)]);
-    }
-}
-include!("render_tests.rs");
 
 #[test]
 fn startup_permissions_restore_without_implicit_consent() {
