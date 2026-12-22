@@ -23,7 +23,9 @@ pub(crate) const CENTER_APP_ID: &str = crate::APP_ID;
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum CenterCall {
-    SearchPlaces { query: String },
+    SearchPlaces {
+        query: String,
+    },
     GetDirections {
         destination: String,
         from_lat: Option<f64>,
