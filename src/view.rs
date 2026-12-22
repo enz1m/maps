@@ -659,15 +659,20 @@ fn sheet(a: &Maps) -> El<'_> {
                 )
                 .width(Fill)
             };
+            // Two names don't fit side by side once the text is larger.
+            let pair = |a, b| -> Element<'_, Msg> {
+                if enzui_theme::text_scale::effective().apply_px(1.) > 1.2 {
+                    column![a, b].spacing(7).into()
+                } else {
+                    row![a, b].spacing(7).into()
+                }
+            };
             all = all
-                .push(row![cell(Kind::Shops, "shops"), cell(Kind::Food, "food")].spacing(7))
-                .push(
-                    row![
-                        cell(Kind::Services, "services"),
-                        cell(Kind::Leisure, "culture")
-                    ]
-                    .spacing(7),
-                )
+                .push(pair(cell(Kind::Shops, "shops"), cell(Kind::Food, "food")))
+                .push(pair(
+                    cell(Kind::Services, "services"),
+                    cell(Kind::Leisure, "culture"),
+                ))
                 .push(cell(Kind::Transit, "transit"));
             if a.view.center.london() {
                 all = all
