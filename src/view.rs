@@ -33,6 +33,14 @@ type El<'a> = Element<'a, Msg>;
 fn px(size: f32) -> f32 {
     enzui_theme::text_scale::effective().apply_px(size)
 }
+/// The size of an icon button, which follows the desktop text size.
+fn control() -> f32 {
+    enzui_widgets::window_controls::default_control_size()
+}
+/// How far something floating over the map stays below the window's top edge.
+fn below_titlebar() -> f32 {
+    enzui_widgets::title_bar::titlebar_height() + 10.
+}
 fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
     text(s.into())
         .font(Font {
@@ -322,7 +330,7 @@ fn body(a: &Maps) -> El<'_> {
         return stack![
             canvas(crate::map::Base(a)).width(Fill).height(Fill),
             container(card)
-                .padding(Padding::from(9).top(52).bottom(58))
+                .padding(Padding::from(9).top(below_titlebar()).bottom(58))
                 .center_x(Fill)
                 .center_y(Fill),
             attribution(a)
@@ -359,7 +367,7 @@ fn body(a: &Maps) -> El<'_> {
                 ]
                 .spacing(2),
                 2,
-                18.
+                control() / 2. + 4.
             ),
             surface(
                 icon(
@@ -370,12 +378,12 @@ fn body(a: &Maps) -> El<'_> {
                     a.anchor.is_some()
                 ),
                 2,
-                18.
+                control() / 2. + 4.
             ),
             surface(
                 icon("map-pin", tr("Drop a pin at center"), "pin", Msg::Pin, true),
                 2,
-                18.
+                control() / 2. + 4.
             )
         ]
         .spacing(6);
@@ -386,8 +394,9 @@ fn body(a: &Maps) -> El<'_> {
     if a.panel == Panel::Map {
         let asks = a.online && !a.disabled && !a.opened && !a.asked;
         // In a small window the question would cover part of these buttons.
-        let covered =
-            asks && a.view.size.width < px(620.) + 120. && a.view.size.height < px(260.) + 366.;
+        let covered = asks
+            && a.view.size.width < px(620.) + 120.
+            && a.view.size.height < px(260.) + 254. + 4. * control();
         if let Some(controls) = controls.filter(|_| !covered) {
             layers = layers.push(controls);
         }
@@ -395,12 +404,12 @@ fn body(a: &Maps) -> El<'_> {
             surface(
                 icon("search", tr("Find a place"), "find", Msg::Find, true),
                 2,
-                18.
+                control() / 2. + 4.
             ),
             surface(
                 icon("layers", tr("Places & layers"), "layers", Msg::Layers, true),
                 2,
-                18.
+                control() / 2. + 4.
             )
         ]
         .spacing(7)
@@ -457,8 +466,9 @@ fn body(a: &Maps) -> El<'_> {
             None
         };
         if let Some(note) = status {
-            layers =
-                layers.push(container(surface(note, 6, 14.)).padding(Padding::from(12).top(55)))
+            layers = layers.push(
+                container(surface(note, 6, 14.)).padding(Padding::from(12).top(below_titlebar())),
+            )
         }
         if asks {
             layers = layers.push(
@@ -467,11 +477,12 @@ fn body(a: &Maps) -> El<'_> {
                 ))
                 .center_x(Fill)
                 .align_bottom(Fill)
-                .padding(Padding::from(12).bottom(if a.tfl() { 116. } else { 96. })),
+                .padding(Padding::from(12).bottom(if a.tfl() { 88. } else { 68. } + control())),
             );
         }
     } else {
-        let max_h = (a.view.size.height - if a.tfl() { 118. } else { 98. }).max(200.);
+        let max_h =
+            (a.view.size.height - below_titlebar() - if a.tfl() { 64. } else { 44. }).max(200.);
         let gutter = enzui_theme::text_defaults::scrollbar()
             .normalized()
             .hit_width
@@ -509,7 +520,7 @@ fn body(a: &Maps) -> El<'_> {
             layers = layers.push(controls);
         }
         let x = container(iced::widget::opaque(floating))
-            .padding(Padding::from(12).top(54).bottom(bottom))
+            .padding(Padding::from(12).top(below_titlebar()).bottom(bottom))
             .width(Fill)
             .height(Fill);
         layers = layers.push(if docked { x.align_bottom(Fill) } else { x })
