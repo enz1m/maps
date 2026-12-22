@@ -28,20 +28,24 @@ use iced::{
 };
 use std::time::Duration;
 type El<'a> = Element<'a, Msg>;
-fn title<'a>(s: impl Into<String>, px: f32) -> El<'a> {
+/// A text size of this app at the desktop text size.
+fn px(size: f32) -> f32 {
+    enzui_theme::text_scale::effective().apply_px(size)
+}
+fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
     text(s.into())
         .font(Font {
             weight: font::Weight::Semibold,
             ..Font::default()
         })
-        .size(px)
+        .size(px(size))
         .wrapping(text::Wrapping::None)
         .ellipsis(text::Ellipsis::End)
         .into()
 }
 fn sub<'a>(s: impl Into<String>) -> El<'a> {
     text(s.into())
-        .size(12)
+        .size(px(12.))
         .style(|t| text::Style {
             color: Some(palette(t).text_muted),
         })
@@ -49,7 +53,7 @@ fn sub<'a>(s: impl Into<String>) -> El<'a> {
 }
 fn line<'a>(s: impl Into<String>) -> El<'a> {
     text(s.into())
-        .size(12)
+        .size(px(12.))
         .wrapping(text::Wrapping::None)
         .ellipsis(text::Ellipsis::End)
         .style(|t| text::Style {
@@ -278,7 +282,7 @@ fn body(a: &Maps) -> El<'_> {
         .spacing(4);
         let content = column![
             title(tr("Open this pin?"), 19.),
-            text(pin.point.name()).size(16),
+            text(pin.point.name()).size(px(16.)),
             sub(details),
             buttons
         ]
@@ -655,12 +659,12 @@ fn sheet(a: &Maps) -> El<'_> {
         Panel::Results => all = all.push(results(a)),
         Panel::Detail => {
             if let Some(p) = &a.selected {
-                all = all.push(text(p.name.clone()).size(18).font(Font {
+                all = all.push(text(p.name.clone()).size(px(18.)).font(Font {
                     weight: font::Weight::Semibold,
                     ..Font::default()
                 }));
                 if !p.brief.is_empty() {
-                    all = all.push(text(p.brief.clone()).size(14))
+                    all = all.push(text(p.brief.clone()).size(px(14.)))
                 }
                 if !p.detail.is_empty() {
                     all = all.push(sub(p.detail.clone()))
@@ -838,7 +842,7 @@ fn shortcuts() -> El<'static> {
     ] {
         all = all.push(title(section, 14.));
         for (what, keys) in entries {
-            let mut e = row![container(text(what.clone()).size(13)).width(Fill)]
+            let mut e = row![container(text(what.clone()).size(px(13.))).width(Fill)]
                 .align_y(Alignment::Center)
                 .spacing(3);
             for key in keys.split(' ') {
