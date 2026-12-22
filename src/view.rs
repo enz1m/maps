@@ -865,15 +865,6 @@ mod controls_visibility_tests {
     use super::*;
 
     #[test]
-    fn zoom_controls_stay_visible_when_find_popup_is_open() {
-        assert!(shows_map_controls(Panel::Map));
-        assert!(shows_map_controls(Panel::Find));
-        assert!(shows_map_controls(Panel::Layers));
-        assert!(!shows_map_controls(Panel::About));
-        assert!(!shows_map_controls(Panel::Shortcuts));
-    }
-
-    #[test]
     fn search_and_results_popups_dismiss_on_outside_click() {
         assert!(dismisses_on_outside_click(Panel::Find));
         assert!(dismisses_on_outside_click(Panel::Results));

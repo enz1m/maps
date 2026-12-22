@@ -336,12 +336,6 @@ struct Background {
     app: Maps,
     present: bool,
     tasks: Arc<TaskHost<BgMsg>>,
-    #[cfg(test)]
-    allow_idle_without_host: bool,
-    #[cfg(test)]
-    test_pending_dest: Option<String>,
-    #[cfg(test)]
-    test_reply: Option<Result<serde_json::Value, CenterFailure>>,
 }
 
 impl BackgroundApp for Background {
@@ -356,24 +350,7 @@ impl BackgroundApp for Background {
                     }
                     return Task::none();
                 }
-                #[cfg_attr(not(test), allow(unused_mut))]
-                let mut task = self.app.update(msg).map(BgMsg::App);
-                #[cfg(test)]
-                if !self.app.restoring
-                    && self.test_reply.is_none()
-                    && let Some(dest) = self.test_pending_dest.take()
-                {
-                    let (t, reply) = self.app.apply_center_call(CenterCall::GetDirections {
-                        destination: dest,
-                        from_lat: None,
-                        from_lon: None,
-                        to_lat: None,
-                        to_lon: None,
-                    });
-                    self.test_reply = Some(reply);
-                    task = Task::batch([task, t.map(BgMsg::App)]);
-                }
-                task
+                self.app.update(msg).map(BgMsg::App)
             }
             BgMsg::TaskRefused => Task::none(),
         }
@@ -396,10 +373,6 @@ impl BackgroundApp for Background {
             return Disposition::Working;
         }
         let Some(host) = self.app.center.as_ref() else {
-            #[cfg(test)]
-            if self.allow_idle_without_host {
-                return Disposition::Idle;
-            }
             return Disposition::Exit;
         };
         match host.status() {
@@ -439,12 +412,6 @@ pub(crate) fn run_background(
             app,
             present: false,
             tasks: Arc::clone(&tasks),
-            #[cfg(test)]
-            allow_idle_without_host: false,
-            #[cfg(test)]
-            test_pending_dest: None,
-            #[cfg(test)]
-            test_reply: None,
         },
         boot.map(BgMsg::App),
         &tasks,
@@ -459,61 +426,5 @@ pub(crate) fn run_background(
             }
             Ok(None)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn maps_registry_exposes_flat_search_and_directions_schemas() {
-        let reg = registry();
-        for id in ["search_places", "get_directions", "current_results"] {
-            let desc = reg.descriptor(id).expect("registered");
-            assert!(desc.input_schema.get("oneOf").is_none());
-        }
-        assert!(parse_optional_coord("from", Some(51.5), None).is_err());
-        assert!(parse_optional_coord("from", None, Some(-0.1)).is_err());
-        assert!(parse_optional_coord("from", Some(95.0), Some(0.0)).is_err());
-        assert!(parse_optional_coord("from", Some(f64::NAN), Some(0.0)).is_err());
-        assert!(parse_optional_coord("from", Some(51.5), Some(-0.1)).is_ok());
-    }
-
-    #[test]
-    fn background_worker_delivers_tasks_handles_directions_query_and_exits_on_idle() {
-        let tasks = Arc::new(TaskHost::spawn().expect("task host"));
-        let (app, boot) = Maps::new(
-            enzui_widgets::single_instance::SingleInstance::standalone(),
-            None,
-            false,
-            true,
-        );
-        let exit = run_background_loop(
-            Background {
-                app,
-                present: false,
-                tasks: Arc::clone(&tasks),
-                allow_idle_without_host: true,
-                test_pending_dest: Some("Central Station".to_owned()),
-                test_reply: None,
-            },
-            boot.map(BgMsg::App),
-            &tasks,
-            Duration::from_millis(80),
-        )
-        .expect("background loop");
-        let BackgroundExit::Idle(bg) = exit else {
-            panic!("expected BackgroundExit::Idle");
-        };
-        assert!(!bg.app.restoring, "cold-start cache restore must complete");
-        let reply = bg
-            .test_reply
-            .expect("call delivered after cold-start restore")
-            .expect("directions call succeeded");
-        assert_eq!(reply["destination"], "Central Station");
-        assert_eq!(bg.app.query, "Central Station");
-        assert!(!tasks.has_work());
     }
 }

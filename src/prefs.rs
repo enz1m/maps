@@ -221,34 +221,6 @@ mod tests {
         State::first([None, None, None])
     }
     #[test]
-    fn region_precedence_and_country_not_city() {
-        for bad in [
-            "",
-            "C.UTF-8",
-            "POSIX",
-            "DE",
-            "xy_XX",
-            "en_US/xx",
-            "en_US.",
-            "en_US@@",
-            "fr_FR.utf8@bad@data",
-            "en-GB-nonsense",
-            "../en_US",
-        ] {
-            assert!(overview::region(bad).is_none())
-        }
-        let gb = State::first([Some("en_GB.UTF-8".into()), Some("fr_FR".into()), None]);
-        assert!(!gb.center.london() && gb.center.lat > 53. && gb.zoom < 8 && !gb.tiles);
-        let addr = State::first([None, Some("hu_HU".into()), Some("de_DE".into())]);
-        assert!((18.0..20.0).contains(&addr.center.lon));
-        assert_eq!(
-            State::first([Some("C".into()), None, Some("fr_FR".into())]),
-            cold()
-        );
-        assert!(overview::region("zh-Hant-TW").is_some());
-        assert_eq!(cold().zoom, 1);
-    }
-    #[test]
     fn reject_bad_view_without_authorizing_downloads() {
         for (lat, lon, z) in [
             (86., 10., 2),

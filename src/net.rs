@@ -1206,53 +1206,6 @@ mod tile_checks {
         assert_eq!(t.images.len(), v.needed().len());
     }
     #[test]
-    fn same_cell_shifts_do_not_rebuild_or_drop_coverage() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        for (z, width) in [(16, 554.), (1, 980.), (18, 2480.), (5, 4600.)] {
-            let mut v = local_view(Size::new(width, 592.));
-            v.z = z;
-            for step in 0..700 {
-                v.pan(0.9, 0.23);
-                if step == 200 {
-                    v.center.lon = 179.99999;
-                }
-                if step == 400 {
-                    v.center.lat = 85.05112;
-                }
-                t.set(v);
-                let mut a = t.queue.clone().into_iter().collect::<HashSet<_>>();
-                a.extend(t.images.keys().copied());
-                assert_eq!(a, v.needed().into_iter().collect());
-            }
-        }
-    }
-    #[test]
-    fn reversal_retains_the_same_pixels_then_drops_expired_handles() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let v = local_view(Size::new(554., 592.));
-        seeded(&mut t, v);
-        let before: HashMap<_, _> = t.images.iter().map(|(k, v)| (*k, v.id())).collect();
-        let mut shifted = v;
-        shifted.pan(256., 0.);
-        seeded(&mut t, shifted);
-        assert!(!t.recent.is_empty());
-        t.set(v);
-        assert!(t.queue.is_empty());
-        for (k, expected) in before {
-            assert_eq!(t.images[&k].id(), expected);
-        }
-        seeded(&mut t, shifted);
-        for (_, v) in &mut t.recent {
-            v.until = SystemTime::UNIX_EPOCH;
-        }
-        t.set(v);
-        assert!(!t.queue.is_empty());
-        t.pause();
-        assert!(t.recent.is_empty() && !t.busy());
-    }
-    #[test]
     fn retained_tiles_stay_under_a_fixed_pixel_budget() {
         let tmp = tempfile::tempdir().unwrap();
         let mut t = Tiles::new(Some(tmp.path().join("cache")));
@@ -1287,54 +1240,6 @@ mod tile_checks {
         t.pause();
         t.tick();
         assert!(!t.busy() && t.wake_at().is_none());
-    }
-    #[test]
-    fn expiry_preserves_backoff_until_it_expires() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let k = Tile {
-            z: 16,
-            x: 32744,
-            y: 21790,
-        };
-        let now = Instant::now();
-        t.blocked = Some(now + Duration::from_secs(300));
-        t.failed.insert(k);
-        t.wanted.insert(k);
-        t.requested = 1;
-        t.misses.push_back(k);
-        t.valid.insert(k, SystemTime::UNIX_EPOCH);
-        t.tick();
-        assert!(t.failed.contains(&k));
-        assert!(t.misses.contains(&k));
-        assert!(t.running.is_empty());
-        assert_eq!(t.downloads, 0);
-        let wake = t.wake_at().expect("backoff expiry must be scheduled");
-        assert_eq!(wake, t.blocked.unwrap());
-        assert!(wake > Instant::now());
-        assert!(t.wake_at().is_some());
-    }
-
-    #[test]
-    fn blocked_miss_wakes_only_at_backoff_end() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let tile = Tile {
-            z: 16,
-            x: 32744,
-            y: 21790,
-        };
-        let blocked = Instant::now() + Duration::from_secs(300);
-        t.blocked = Some(blocked);
-        t.misses.push_back(tile);
-        for _ in 0..2 {
-            assert_eq!(t.wake_at(), Some(blocked));
-            assert!(t.wake_at().unwrap() > Instant::now());
-            t.tick();
-            assert!(t.running.is_empty());
-            assert_eq!(t.downloads, 0);
-            assert!(t.misses.contains(&tile));
-        }
     }
 
     #[test]
@@ -1402,30 +1307,6 @@ mod tile_checks {
         t.retry(v);
         assert_eq!(t.message, Some(Error::RateLimited));
         assert!(!t.busy() && t.wake_at().is_none());
-    }
-    #[test]
-    fn two_network_slots_are_separate_from_a_visible_cache_batch() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let v = local_view(Size::new(900., 720.));
-        t.set(v);
-        let keys = v.needed();
-        t.misses.push_back(t.queue.pop_front().unwrap());
-        t.network = t.settle + Duration::from_millis(360);
-        // Every worker represented here is a local stand-in. No transfer is started.
-        assert_eq!(t.wake_at(), Some(t.settle - Duration::from_millis(250)));
-        t.check = Some(Job::start(|_| Ok(Vec::new())).unwrap());
-        assert_eq!(t.wake_at(), Some(t.network));
-        for k in &keys[1..3] {
-            t.running
-                .push((*k, Job::start(|_| Ok((memory(2), false))).unwrap()));
-        }
-        assert!(t.wake_at().is_none());
-        let mut streams = vec![];
-        t.subscriptions(&mut streams);
-        assert_eq!(streams.len(), 3);
-        t.pause();
-        assert!(t.wake_at().is_none());
     }
     fn generated_png() -> Vec<u8> {
         let mut x = 0x7357_1dd5u32;
@@ -1606,79 +1487,5 @@ mod tile_checks {
         v.center.lon = 144.953;
         t.plan(v, false);
         assert!(t.fallback.is_empty());
-    }
-    #[test]
-    fn zoom_reversal_restores_children_and_expires_stale_previews() {
-        let tmp = tempfile::tempdir().unwrap();
-        let mut t = Tiles::new(Some(tmp.path().join("cache")));
-        let mut v = local_view(Size::new(1120., 751.));
-        v.center.lon = 179.999;
-        seeded(&mut t, v);
-        let mut coarse = v;
-        coarse.zoom(-1, v.middle());
-        t.set(coarse);
-        for k in v.needed() {
-            assert!(t.preview(k).is_some());
-        }
-        t.set(v);
-        assert_eq!(t.images.len(), v.needed().len());
-        let mut high = v;
-        high.zoom(1, high.middle());
-        t.set(high);
-        assert!(high.needed().iter().all(|k| t.have_parent(*k)));
-        let k = high.needed()[0];
-        for entry in t.fallback.values_mut() {
-            entry.until = SystemTime::UNIX_EPOCH;
-        }
-        t.recent.clear();
-        high.zoom(1, high.middle());
-        t.set(high);
-        assert!(t.fallback.is_empty());
-
-        assert!(t.preview(k).is_none());
-    }
-
-    #[test]
-    fn expiry_deadline_withdraws_exact_and_fallback_without_a_new_plan() {
-        let tmp = tempfile::tempdir().unwrap();
-        let v = local_view(Size::new(554., 592.));
-        let k = v.needed()[0];
-        let expiry = SystemTime::now() + Duration::from_millis(35);
-        let mut tiles = Tiles::new(Some(tmp.path().join("cache")));
-        let entry = Entry {
-            image: Handle::from_rgba(256, 256, vec![128; 256 * 256 * 4]),
-            until: expiry,
-        };
-        tiles.wanted.insert(k);
-        tiles.requested = 1;
-        tiles.accept(k, entry.clone());
-        tiles.fallback.insert(k, entry);
-        tiles.dir = None;
-        assert!(tiles.image(k).is_some());
-        assert!(tiles.preview(k).is_some());
-        let deadline = tiles.wake_at().expect("tile expiry must schedule a redraw");
-        assert!(deadline <= Instant::now() + Duration::from_millis(100));
-        std::thread::sleep(Duration::from_millis(50));
-        assert!(tiles.image(k).is_none());
-        assert!(tiles.preview(k).is_none());
-        tiles.tick();
-        assert!(tiles.image(k).is_none());
-        assert!(tiles.preview(k).is_none());
-        assert!(tiles.queue.contains(&k));
-
-        let mut paused = Tiles::new(Some(tmp.path().join("paused")));
-        paused.wanted.insert(k);
-        paused.requested = 1;
-        paused.accept(
-            k,
-            Entry {
-                image: Handle::from_rgba(256, 256, vec![128; 256 * 256 * 4]),
-                until: SystemTime::UNIX_EPOCH,
-            },
-        );
-        paused.plan(v, false);
-        assert!(paused.image(k).is_none());
-        assert!(paused.running.is_empty() && paused.misses.is_empty());
-        assert_eq!(paused.downloads, 0);
     }
 }

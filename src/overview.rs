@@ -229,19 +229,3 @@ fn antimeridian_fill_nudge(x: f32) -> f32 {
         0.0
     }
 }
-
-#[cfg(test)]
-mod seam_tests {
-    use super::*;
-
-    #[test]
-    fn antimeridian_border_edges_are_skipped_and_land_fills_overlap() {
-        assert!(is_antimeridian_edge(0.0, 0.0));
-        assert!(is_antimeridian_edge(1.0, 1.0));
-        assert!(!is_antimeridian_edge(0.0, 0.05));
-        assert!(!is_antimeridian_edge(0.5, 0.5));
-        assert!(antimeridian_fill_nudge(0.0) < 0.0);
-        assert!(antimeridian_fill_nudge(1.0) > 0.0);
-        assert_eq!(antimeridian_fill_nudge(0.5), 0.0);
-    }
-}

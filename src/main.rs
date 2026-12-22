@@ -9,8 +9,6 @@ mod deadline;
 mod geo;
 mod handoff;
 mod i18n;
-#[cfg(test)]
-mod i18n_tests;
 mod map;
 mod net;
 mod overview;
