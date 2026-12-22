@@ -219,10 +219,17 @@ fn attribution(a: &Maps) -> El<'_> {
     let (m, label) = a.view.scale();
     let left: El = if a.view.size.width >= 460. {
         surface(
-            row![title(label, 11.), container(rule::horizontal(2)).width(m)]
-                .align_y(Alignment::Center)
-                .spacing(5),
-            5,
+            row![
+                title(label, 11.),
+                container(rule::horizontal(2).style(|t| rule::Style {
+                    color: palette(t).text_muted,
+                    ..rule::default(t)
+                }))
+                .width(m)
+            ]
+            .align_y(Alignment::Center)
+            .spacing(5),
+            6,
             8.,
         )
     } else {

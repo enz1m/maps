@@ -245,7 +245,13 @@ impl View {
             } else {
                 1.
             };
-        ((d / px) as f32, metres(d))
+        // The bar only ever stands for a round distance.
+        let label = if d >= 1000. {
+            format!("{:.0} km", d / 1000.)
+        } else {
+            metres(d)
+        };
+        ((d / px) as f32, label)
     }
 }
 
