@@ -106,6 +106,13 @@ fn btn<'a>(s: impl Into<String>, id: &'static str, m: Msg, primary: bool) -> El<
         .size(ButtonSize::Lg)
         .into_element()
 }
+fn notice<'a>(s: impl Into<String>, act: String, id: &'static str, m: Msg) -> El<'a> {
+    let act = enz_button(act, m)
+        .id(Id::new(id))
+        .size(ButtonSize::Lg)
+        .into_element();
+    container(column![sub(s), act].spacing(8)).padding(6).into()
+}
 pub fn root(a: &Maps) -> El<'_> {
     crate::about::INFO.host(a.about_open, main_view(a), Msg::AppAbout)
 }
@@ -387,23 +394,14 @@ fn body(a: &Maps) -> El<'_> {
         } else if a.disabled {
             Some(sub(tr("Map downloads disabled")))
         } else if !a.opened {
-            Some(
-                column![
-                    btn(tr("Load OSM tiles"), "load", Msg::Tiles(true), false),
-                    sub(tr("Sends visible area · remembers choice"))
-                ]
-                .spacing(2)
-                .into(),
-            )
+            Some(notice(
+                tr("Sends visible area · remembers choice"),
+                tr("Load OSM tiles"),
+                "load",
+                Msg::Tiles(true),
+            ))
         } else if let Some(e) = a.tiles.message {
-            Some(
-                column![
-                    sub(e.message()),
-                    btn(tr("Retry map"), "retry", Msg::Retry, false)
-                ]
-                .spacing(3)
-                .into(),
-            )
+            Some(notice(e.message(), tr("Retry map"), "retry", Msg::Retry))
         } else if a.tiles.busy() {
             Some(sub(i18n::with(
                 "maps-drawing-progress",
