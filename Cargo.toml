@@ -15,11 +15,11 @@ resolver = "3"
 async-io = "2"
 rustix = {version = "1", features = ["time", "process", "fs"]}
 tokio = {version = "1", features = ["net","time","rt"]}
-iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "5b47932b597fbb742290489847b4319b779ca885", features = ["canvas", "image-without-codecs", "wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
-enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "21f1aa5e796e9ec384622f268b0bb2255d43b8a3" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "21f1aa5e796e9ec384622f268b0bb2255d43b8a3" }
-enzui-widgets = { features = ["application-dbus", "portal-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "21f1aa5e796e9ec384622f268b0bb2255d43b8a3" }
-enzui-agent = { features = ["iced-consumer", "background", "task-host"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "21f1aa5e796e9ec384622f268b0bb2255d43b8a3" }
+iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "a009b9afefca73e1d5cbee23494d6e378a81099a", features = ["canvas", "image-without-codecs", "wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
+enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "581d137f913fad287c935df43abbe85437e98456" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "581d137f913fad287c935df43abbe85437e98456" }
+enzui-widgets = { features = ["application-dbus", "portal-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "581d137f913fad287c935df43abbe85437e98456" }
+enzui-agent = { features = ["iced-consumer", "background", "task-host"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "581d137f913fad287c935df43abbe85437e98456" }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = "1"
 dirs = "5"
@@ -27,7 +27,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 jiff = {version = "0.2", features = ["tzdb-bundle-always"]}
 
 [dev-dependencies]
-iced_test = { git = "https://github.com/enz1m/enzim-iced.git", rev = "5b47932b597fbb742290489847b4319b779ca885" }
+iced_test = { git = "https://github.com/enz1m/enzim-iced.git", rev = "a009b9afefca73e1d5cbee23494d6e378a81099a" }
 tempfile = "3"
 
 [profile.test]
