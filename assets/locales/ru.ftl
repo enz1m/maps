@@ -143,6 +143,7 @@ maps-stop-downloads = Остановить загрузку карт
 maps-downloads-disabled = Загрузка карт отключена
 maps-open-pin-online-consent = Только открытые общественные места. Это отправит видимую область на OpenStreetMap и сохранит загрузку карт.
 maps-open-offline = Открыть оффлайн
+maps-search-hint = Поиск общественных мест через Photon.
 maps-about-osm-legal = Плитки и Photon: © участники OpenStreetMap, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Нет автоматического определения местоположения GPS или IP. Поиск и слои запускаются только по запросу. Photon — это общая демо-версия для периодического использования. 25 MiB частный полистный кэш. Повторное использование: до 7 дней. Более старые файлы могут остаться для повторной проверки. Карты сохраняют ваши последние настройки центра, масштаба и запросов на этом компьютере. Оффлайн-обзор: Natural Earth 1:110 м (общественное достояние). Границы страны приблизительны и могут быть оспорены.
@@ -167,3 +168,7 @@ maps-continent-europe = Европа
 maps-continent-asia = Азия
 maps-continent-australia = Австралия
 maps-close-header = Закрыть { $header }
+maps-show-streets = Показать улицы и места
+maps-question = Показать улицы и места?
+maps-question-reason = Подробная карта поступает от OpenStreetMap, который видит просматриваемые вами районы.
+maps-not-now = Не сейчас

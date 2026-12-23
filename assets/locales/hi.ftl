@@ -143,6 +143,7 @@ maps-stop-downloads = मानचित्र डाउनलोड बंद �
 maps-downloads-disabled = मानचित्र डाउनलोड अक्षम किया गया
 maps-open-pin-online-consent = केवल सार्वजनिक स्थान ही खुलें। यह दृश्य क्षेत्र को OpenStreetMap पर भेजता है और मानचित्र डाउनलोड सक्षम रखता है।
 maps-open-offline = ऑफ़लाइन खोलें
+maps-search-hint = Photon से सार्वजनिक जगहें खोजें।
 maps-about-osm-legal = टाइलें और Photon: © OpenStreetMap योगदानकर्ता, ODbL।
     http://openstreetmap.org/copyright
 maps-about-privacy-overview = कोई स्वचालित GPS या IP स्थान नहीं. खोज और परतें केवल अनुरोध किए जाने पर ही चलती हैं। Photon सामयिक उपयोग के लिए एक साझा डेमो है। 25 MiB निजी टाइल कैश। पुन: उपयोग: 7 दिनों तक. पुरानी फ़ाइलें पुनर्वैधीकरण के लिए रह सकती हैं। मानचित्र आपके अंतिम केंद्र, ज़ूम और अनुरोध प्राथमिकताओं को इस कंप्यूटर पर सहेजता है। ऑफ़लाइन अवलोकन: प्राकृतिक पृथ्वी 1:110 मीटर (सार्वजनिक डोमेन)। देश की सीमाएँ अनुमानित हैं और विवादित हो सकती हैं।
@@ -167,3 +168,7 @@ maps-continent-europe = यूरोप
 maps-continent-asia = एशिया
 maps-continent-australia = ऑस्ट्रेलिया
 maps-close-header = बंद करें { $header }
+maps-show-streets = सड़कें और जगहें दिखाएँ
+maps-question = सड़कें और जगहें दिखाएँ?
+maps-question-reason = विस्तृत नक्शा OpenStreetMap से आता है, जिसे पता चलता है कि आप कौन से इलाके देखते हैं।
+maps-not-now = अभी नहीं

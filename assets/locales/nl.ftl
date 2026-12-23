@@ -141,6 +141,7 @@ maps-stop-downloads = Kaartdownloads stoppen
 maps-downloads-disabled = Kaartdownloads uitgeschakeld
 maps-open-pin-online-consent = Open alleen openbare plaatsen. Dit verzendt het zichtbare gebied naar OpenStreetMap en laat kaartdownloads ingeschakeld.
 maps-open-offline = Offline openen
+maps-search-hint = Zoek openbare plaatsen met Photon.
 maps-about-osm-legal = Tegels en Photon: © OpenStreetMap contributors, ODbL.
     openstreetmap.org/copyright
 maps-about-privacy-overview = Geen automatische GPS- of IP-locatie. Zoeken en lagen alleen op verzoek. Photon is een gedeelde demo voor occasioneel gebruik. 25 MiB privé-tegelcache. Hergebruik: tot 7 dagen. Oudere bestanden kunnen voor hervalidatie blijven. Maps bewaart laatste middelpunt, zoom en verzoekvoorkeuren op deze computer. Offline overzicht: Natural Earth 1:110m (publiek domein). Landgrenzen zijn bij benadering en kunnen betwist worden.
@@ -165,3 +166,7 @@ maps-continent-europe = Europa
 maps-continent-asia = Azië
 maps-continent-australia = Australië
 maps-close-header = { $header } sluiten
+maps-show-streets = Straten en plaatsen tonen
+maps-question = Straten en plaatsen tonen?
+maps-question-reason = De gedetailleerde kaart komt van OpenStreetMap, dat ziet welke gebieden u bekijkt.
+maps-not-now = Niet nu
