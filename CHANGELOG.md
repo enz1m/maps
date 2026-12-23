@@ -1,3 +1,14 @@
+## 0.5.11 — 2026-12-23
+
+- The map moves to the place you choose in search.
+- The scale bar and the map credit are easy to read.
+- The question about the detailed map is at the bottom, out of the way.
+- Zooming out stops where the world fills the window.
+- A click outside closes the search results.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
 ## 0.5.10 — 2026-12-22
 
 - The zoom buttons stay visible while you search, and clicking outside closes the search.
