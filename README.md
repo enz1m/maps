@@ -4,9 +4,17 @@ Search for public places, browse nearby services and check London transport, arr
 
 [Maps guide](https://enzim.dev/docs/apps/maps)
 
-<img src="docs/screenshots/london.png" width="300" alt="Central London with OpenStreetMap tiles"> <img src="docs/screenshots/purple.png" width="300" alt="Journey options from Transport for London">
+<table>
+  <tr>
+    <td align="center"><a href="docs/screenshots/window-light.png"><img src="docs/screenshots/window-light.png" width="390" alt="Maps showing search results over the street map, light"></a><br><sub>Light</sub></td>
+    <td align="center"><a href="docs/screenshots/window-dark.png"><img src="docs/screenshots/window-dark.png" width="390" alt="Maps showing search results over the street map, dark"></a><br><sub>Dark</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="docs/screenshots/place.png"><img src="docs/screenshots/place.png" width="390" alt="Maps: Edinburgh Castle on the map"></a><br><sub>Edinburgh Castle on the map</sub></td>
+  </tr>
+</table>
 
-These screenshots show Maps 0.5.1 with OpenStreetMap tiles and Photon search results.
+Click a screenshot to enlarge. The screenshots show example data. Map data © OpenStreetMap contributors.
 
 ## Install
 
