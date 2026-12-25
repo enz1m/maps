@@ -1091,7 +1091,7 @@ impl Tiles {
         };
         self.budget
             .retain(|old| t.saturating_duration_since(*old) < Duration::from_secs(3600));
-        if self.budget.len() >= 400 {
+        if self.budget.len() >= 2000 {
             self.misses.clear();
             self.message = Some(Error::RateLimited);
             return;
