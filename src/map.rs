@@ -4,7 +4,6 @@ use crate::{
     data::Kind,
     geo::View,
 };
-use enzui_widgets::theme_lookup::palette;
 use iced::{
     Color, Point, Rectangle, Renderer, Size, Theme,
     mouse::{self, Cursor},
@@ -225,7 +224,7 @@ impl canvas::Program<Msg> for Base<'_> {
         &self,
         _: &(),
         renderer: &Renderer,
-        theme: &Theme,
+        _: &Theme,
         bounds: Rectangle,
         _: Cursor,
     ) -> Vec<Geometry> {
@@ -235,7 +234,6 @@ impl canvas::Program<Msg> for Base<'_> {
             ..a.view
         };
         let mut base = Frame::new(renderer, bounds.size());
-        let dark = palette(theme).is_dark();
         let layout = v.layout();
         if v.z <= crate::overview::MAX_ZOOM
             && layout.iter().any(|(k, _)| a.tiles.image(*k).is_none())
@@ -243,16 +241,14 @@ impl canvas::Program<Msg> for Base<'_> {
             crate::overview::draw(
                 &mut base,
                 v,
-                dark,
                 a.tiles.images.is_empty() && (!a.opened || !a.online || a.disabled),
             );
         } else {
-            let shade = if dark {
-                Color::from_rgb8(36, 43, 49)
-            } else {
-                Color::from_rgb8(228, 235, 234)
-            };
-            base.fill_rectangle(Point::ORIGIN, bounds.size(), shade);
+            base.fill_rectangle(
+                Point::ORIGIN,
+                bounds.size(),
+                Color::from_rgb8(228, 235, 234),
+            );
         }
         for (t, p) in layout {
             let cell = Rectangle::new(p, Size::new(256., 256.));

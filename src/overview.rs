@@ -106,22 +106,14 @@ fn rings() -> &'static [Ring] {
     })
 }
 
-pub fn draw(frame: &mut Frame, v: View, dark: bool, labels: bool) {
-    let (land, edge, ink, ocean) = if dark {
-        (
-            Color::from_rgb8(54, 89, 77),
-            Color::from_rgb8(89, 122, 109),
-            Color::from_rgb8(219, 231, 220),
-            Color::from_rgb8(29, 54, 75),
-        )
-    } else {
-        (
-            Color::from_rgb8(216, 226, 198),
-            Color::from_rgb8(158, 181, 157),
-            Color::from_rgb8(43, 70, 63),
-            Color::from_rgb8(173, 211, 226),
-        )
-    };
+pub fn draw(frame: &mut Frame, v: View, labels: bool) {
+    // The map stays light in both modes, as its tiles do.
+    let (land, edge, ink, ocean) = (
+        Color::from_rgb8(216, 226, 198),
+        Color::from_rgb8(158, 181, 157),
+        Color::from_rgb8(43, 70, 63),
+        Color::from_rgb8(173, 211, 226),
+    );
     let (cx, cy) = v.center.pixel(v.z);
     let width = (256u32 << v.z) as f32;
     let x0 = v.middle().x - cx as f32;
