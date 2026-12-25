@@ -43,10 +43,18 @@
   <url type="homepage">https://github.com/enz1m/maps</url>
   <url type="bugtracker">https://github.com/enz1m/maps/issues</url>
   <screenshots>
-    <screenshot type="default"><caption>A walking route from St Paul's Cathedral to Tate Modern</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/light.png</image></screenshot>
-    <screenshot><caption>Journey details in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/dark.png</image></screenshot>
-    <screenshot><caption>Search results for Tate Modern</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/green.png</image></screenshot>
-    <screenshot><caption>Journey options from Transport for London</caption><image>https://raw.githubusercontent.com/enz1m/maps/main/docs/screenshots/purple.png</image></screenshot>
+    <screenshot type="default">
+      <caption>Maps showing search results over the street map</caption>
+      <image>https://raw.githubusercontent.com/enz1m/maps/bab7c392c97af56dd3f012b23f9e35c1aeba8c1a/docs/screenshots/window-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Maps in dark mode</caption>
+      <image>https://raw.githubusercontent.com/enz1m/maps/bab7c392c97af56dd3f012b23f9e35c1aeba8c1a/docs/screenshots/window-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Edinburgh Castle on the map</caption>
+      <image>https://raw.githubusercontent.com/enz1m/maps/bab7c392c97af56dd3f012b23f9e35c1aeba8c1a/docs/screenshots/place.png</image>
+    </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
