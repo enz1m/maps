@@ -287,6 +287,7 @@ fn osm(v: &V, q: &Query) -> Option<Item> {
     let raw = val(p, "osm_value", 60);
     let cat = raw
         .as_deref()
+        .filter(|value| !value.eq_ignore_ascii_case("yes"))
         .map_or_else(|| crate::i18n::tr("Place"), caption);
     let locality = q.kind == Kind::Search
         && raw
