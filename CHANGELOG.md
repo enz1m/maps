@@ -1,3 +1,9 @@
+## 0.5.12 — 2026-12-26
+
+- The map loads without long pauses.
+- The map stays light where parts of it are missing in Dark mode.
+- Search results without a known type are called places.
+
 ## 0.5.11 — 2026-12-23
 
 - The map moves to the place you choose in search.
