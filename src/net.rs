@@ -593,7 +593,7 @@ const BATCH: usize = 12;
 const MAX_VISIBLE: usize = 160;
 const MAX_EXPIRY_AGE: Duration = Duration::from_secs(2 * WEEK);
 const SETTLE: Duration = Duration::from_millis(290);
-const SPACING: Duration = Duration::from_millis(360);
+const SPACING: Duration = Duration::from_millis(50);
 type Checked = Vec<(Tile, Result<Option<Entry>, Error>)>;
 pub struct Tiles {
     pub images: HashMap<Tile, Handle>,
