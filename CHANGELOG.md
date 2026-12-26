@@ -1,3 +1,7 @@
+## 0.5.13 — 2026-12-26
+
+- In full screen, the app reaches every edge of the screen.
+
 ## 0.5.12 — 2026-12-26
 
 - The map loads without long pauses.

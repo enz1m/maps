@@ -43,8 +43,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/maps/releases/download/v0.5.12/maps-cargo-vendor-0.5.12.tar.xz",
-          "sha256": "4b383dea2ea1fc219e0cb3b33d94be437d0132266a9b6acf854c5c5ddd7676f0",
+          "url": "https://github.com/enz1m/maps/releases/download/v0.5.13/maps-cargo-vendor-0.5.13.tar.xz",
+          "sha256": "3f83f0bdb933156700b4573a6d0bf02ffa8a9c3a52b5f15f959b47af25b31810",
           "strip-components": 1
         },
         {

@@ -58,6 +58,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.13" date="2026-12-26">
+      <description><p>In full screen, the app reaches every edge of the screen.</p></description>
+    </release>
     <release version="0.5.12" date="2026-12-26">
       <description><p>The map loads without long pauses. The map stays light where parts of it are missing in Dark mode. Search results without a known type are called places.</p></description>
     </release>
