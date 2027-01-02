@@ -584,6 +584,19 @@ fn header(a: &Maps, gutter: f32) -> El<'_> {
 }
 fn sheet(a: &Maps) -> El<'_> {
     let mut all = column![].spacing(9).width(Fill);
+    if a.online
+        && a.opened
+        && !a.disabled
+        && a.tiles.images.is_empty()
+        && let Some(error) = a.tiles.message
+    {
+        all = all.push(notice(
+            error.message(),
+            tr("Retry map"),
+            "retry",
+            Msg::Retry,
+        ));
+    }
     if let Some(msg) = &a.notice {
         all = all.push(sub(msg))
     }

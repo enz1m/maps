@@ -1076,7 +1076,7 @@ impl Tiles {
             self.read_batch(dir.clone());
         }
         if self.blocked.is_some_and(|until| until <= t) {
-            self.queue.append(&mut self.misses);
+            self.blocked = None;
         }
         if !self.allow_network
             || self.blocked.is_some_and(|until| until > t)
@@ -1221,6 +1221,24 @@ mod tile_checks {
             assert_eq!(t.valid.len(), t.images.len());
             assert!(t.recent.iter().all(|(k, _)| !t.images.contains_key(k)));
         }
+    }
+
+    #[test]
+    fn retry_after_the_service_limit_keeps_cache_misses_ready_to_download() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut tiles = Tiles::new(Some(tmp.path().join("cache")));
+        let view = local_view(Size::new(480., 320.));
+        let tile = view.needed()[0];
+        tiles.failed_tile(tile, Error::RateLimited, Instant::now());
+        tiles.retry(view);
+        assert_eq!(tiles.message, Some(Error::RateLimited));
+        tiles.blocked = Some(Instant::now());
+        tiles.retry(view);
+        tiles.queue.clear();
+        tiles.misses.push_back(tile);
+        tiles.tick();
+        assert_eq!(tiles.misses.front(), Some(&tile));
+        assert_eq!(tiles.message, None);
     }
 
     #[test]
