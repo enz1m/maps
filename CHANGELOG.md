@@ -1,3 +1,7 @@
+## 0.5.16 — 2027-01-02
+
+- Maps shows errors in the panel you have open and resumes downloads when the service allows them again.
+
 ## 0.5.15 — 2027-01-01
 
 - Menus and controls follow your desktop appearance more closely.
